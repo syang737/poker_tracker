@@ -244,7 +244,7 @@ def build_sql(rows: list[Row], email: str) -> str:
         "do $$",
         "begin",
         "  if (select count(*) from _import_user) <> 1 then",
-        "    raise exception 'No user with that email. Create the user in Authentication > Users first.';",
+        "    raise exception 'No user with that email. Create your account in the app first.';",
         "  end if;",
         "  if exists (select 1 from public.sessions where user_id = (select id from _import_user)) then",
         "    raise exception 'This user already has sessions; refusing to import twice.';",

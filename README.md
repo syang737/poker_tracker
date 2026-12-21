@@ -10,8 +10,13 @@ Stack: React + TypeScript + Vite, Tailwind, Supabase (Postgres + auth), installa
 
 1. Create a free project at [supabase.com](https://supabase.com).
 2. **SQL Editor** → paste and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_…`, then `0002_…`).
-3. **Authentication → Users → Add user → Create new user**: enter your email and a password, and tick **Auto Confirm User**. This is your login. No emails are involved, so the free plan's locked email templates don't matter.
-4. **Authentication → Sign In / Providers**: turn off **Allow new users to sign up**. The app has no sign-up form, and this stops anyone else from creating an account through the API.
+3. **Authentication → URL Configuration**: set **Site URL** to your deployed app URL, e.g. `https://your-app.vercel.app`. Add `http://localhost:5173` under **Redirect URLs** for local dev. Confirmation emails link back here.
+4. **Accounts**: open the app and tap **Create an account**.
+   - With **Confirm email** on (Supabase's default, under Authentication → Sign In / Providers → Email), you get a confirmation link by email, then sign in.
+   - With it off, you're signed in immediately.
+   - Alternative: create the user in **Authentication → Users → Add user** and tick **Auto Confirm User**.
+
+   Once your account exists, consider turning off **Allow new users to sign up** (Authentication → Sign In / Providers). Strangers can't see your data either way, because of row-level security, but this stops them using your free-tier quota. Turn it back on if you ever need to make another account.
 5. **Project Settings → API**: copy the Project URL and the `anon` public key.
 
 ### 2. Local development
@@ -37,7 +42,7 @@ Supabase free projects may pause when idle. [`.github/workflows/keep-alive.yml`]
 
 ## Importing the Google Sheet
 
-1. Make sure your user exists (step 1.3 above).
+1. Create your account first (step 1.4 above).
 2. In Google Sheets, open the **Raw Data** tab → File → Download → **CSV**.
 3. Generate the import SQL (Python 3.10+, no dependencies):
 
