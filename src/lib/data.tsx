@@ -5,7 +5,7 @@ import { errorInfo, log } from './log'
 import { bigBlindOf } from './parse'
 import { DataContext, type DataState, type VenuePatch } from './data-context'
 import { supabase } from './supabase'
-import type { Session, SessionInput, Venue, VenueKind } from './types'
+import type { Session, SessionInput, SessionPatch, Venue, VenueKind } from './types'
 
 const PAGE = 1000 // Supabase's default max rows per request
 
@@ -60,12 +60,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Initial load; refresh() only sets state once the network call resolves.
     // eslint-disable-next-line react/set-state-in-effect
     void refresh()
+    // Re-sync when the app comes back to the foreground (e.g. a session started on another device).
+    const onVisible = () => { if (document.visibilityState === 'visible') void refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
   }, [refresh])
 
   const value = useMemo<DataState>(() => {
-    const saveSession = async (input: SessionInput, id?: string) => {
+    const saveSession = async (input: SessionInput | (SessionInput & SessionPatch), id?: string) => {
       const q = id ? db.from('sessions').update(input).eq('id', id) : db.from('sessions').insert(input)
       const saved = check(await q.select().single()) as Session
+      await refresh()
+      return saved
+    }
+    const patchSession = async (id: string, patch: SessionPatch) => {
+      const saved = check(await db.from('sessions').update(patch).eq('id', id).select().single()) as Session
       await refresh()
       return saved
     }
@@ -96,7 +105,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
     return {
       venues, sessions, loading, error, refresh,
-      saveSession, deleteSession, createVenue, updateVenue, mergeVenue, renameStakes,
+      active: sessions.find((s) => s.status === 'active') ?? null,
+      saveSession, patchSession, deleteSession, createVenue, updateVenue, mergeVenue, renameStakes,
     }
   }, [db, venues, sessions, loading, error, refresh])
 

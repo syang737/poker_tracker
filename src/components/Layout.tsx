@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router'
+import LiveBanner from './LiveBanner'
 
 type Tab = { to: string; label: string; icon: string; primary?: boolean }
 
@@ -23,10 +24,11 @@ export default function Layout() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col">
       <main className="flex-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
+        <LiveBanner />
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 border-t border-slate-800 bg-slate-950/95 backdrop-blur
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/95 backdrop-blur
                       pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-3xl items-end justify-around">
           {tabs.map((t) => (

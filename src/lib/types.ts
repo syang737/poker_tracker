@@ -18,6 +18,7 @@ export interface Session {
   end_at: string | null
   duration_min: number | null
   break_min: number
+  paused_at: string | null
   venue_id: string
   is_online: boolean
   format: Format
@@ -33,7 +34,10 @@ export interface Session {
 }
 
 /** Columns the app writes. user_id is filled by the database default. */
-export type SessionInput = Omit<Session, 'id' | 'created_at' | 'start_at' | 'end_at' | 'break_min'>
+export type SessionInput = Omit<Session, 'id' | 'created_at' | 'start_at' | 'end_at' | 'break_min' | 'paused_at'>
+
+/** Partial update for any writable column. */
+export type SessionPatch = Partial<Omit<Session, 'id' | 'created_at'>>
 
 export const POKER_GAMES = ['NLH', 'PLO', 'PLO5', 'Big O', 'Short Deck', 'Mixed']
 export const TABLE_GAMES = ['Blackjack', 'Roulette', 'Craps', 'Pai Gow', 'Baccarat']

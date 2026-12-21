@@ -93,9 +93,10 @@ function SessionList() {
 
 export default function Sessions() {
   const { sessions } = useData()
+  const done = sessions.filter((s) => s.status === 'completed').length
   return (
     <>
-      <PageHeader title="Sessions" subtitle={sessions.length ? plural(sessions.length, 'session') : undefined} />
+      <PageHeader title="Sessions" subtitle={done ? plural(done, 'session') : undefined} />
       <DataGate>
         <SessionList />
       </DataGate>

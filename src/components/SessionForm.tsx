@@ -3,7 +3,8 @@ import { friendlyError } from '../lib/errors'
 import { useData } from '../lib/data-context'
 import { formatNet } from '../lib/format'
 import { customGames, recentStakes, recentTags, venuesByRecency } from '../lib/sessions'
-import { formNet, validateForm, type FormErrors, type SessionFormValues } from '../lib/sessionForm'
+import type { StartValues } from '../lib/live'
+import { formNet, validateForm, validateStart, type FormErrors, type SessionFormValues } from '../lib/sessionForm'
 import { FORMAT_LABELS, POKER_GAMES, TABLE_GAMES, type Format, type SessionInput } from '../lib/types'
 import { Chip, Field, Segmented } from './ui'
 import { inputClass, netClass } from './styles'
@@ -11,12 +12,16 @@ import { inputClass, netClass } from './styles'
 const VENUE_CHIP_LIMIT = 8
 
 export default function SessionForm({
-  initial, submitLabel, onSubmit,
+  initial, submitLabel, onSubmit, mode = 'full', onStart,
 }: {
   initial: SessionFormValues
   submitLabel: string
-  onSubmit: (input: SessionInput) => Promise<void>
+  onSubmit?: (input: SessionInput) => Promise<void>
+  /** 'start' = starting a live session: no date, result, hours, tags or notes. */
+  mode?: 'full' | 'start'
+  onStart?: (values: StartValues) => Promise<void>
 }) {
+  const full = mode === 'full'
   const { venues, sessions, createVenue } = useData()
   const [v, setV] = useState(initial)
   const [errors, setErrors] = useState<FormErrors>({})
@@ -91,7 +96,7 @@ export default function SessionForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const result = validateForm(v)
+    const result = full ? validateForm(v) : validateStart(v)
     if (!result.ok) {
       setErrors(result.errors)
       return
@@ -100,7 +105,8 @@ export default function SessionForm({
     setSaving(true)
     setSaveError('')
     try {
-      await onSubmit(result.input)
+      if ('input' in result) await onSubmit?.(result.input)
+      else await onStart?.(result.values)
     } catch (err) {
       setSaveError(friendlyError(err))
       setSaving(false)
@@ -109,9 +115,11 @@ export default function SessionForm({
 
   return (
     <form onSubmit={submit} className="space-y-6" noValidate>
-      <Field label="Date" error={errors.date}>
-        <input type="date" value={v.date} onChange={(e) => set('date', e.target.value)} className={inputClass} />
-      </Field>
+      {full && (
+        <Field label="Date" error={errors.date}>
+          <input type="date" value={v.date} onChange={(e) => set('date', e.target.value)} className={inputClass} />
+        </Field>
+      )}
 
       <Field label="Venue" error={errors.venueId}>
         <div className="flex flex-wrap gap-2">
@@ -186,6 +194,14 @@ export default function SessionForm({
         </Field>
       )}
 
+      {!full && (
+        <Field label="Buy-in" error={errors.buyIn}>
+          <input inputMode="decimal" placeholder="$0" value={v.buyIn}
+            onChange={(e) => set('buyIn', e.target.value)} className={inputClass} />
+        </Field>
+      )}
+
+      {full && (<>
       <Field label="Result">
         <Segmented
           value={v.resultMode}
@@ -253,6 +269,7 @@ export default function SessionForm({
       <Field label="Notes" hint="Optional">
         <textarea rows={3} value={v.notes} onChange={(e) => set('notes', e.target.value)} className={inputClass} />
       </Field>
+      </>)}
 
       {saveError && <p className="text-sm text-red-400">{saveError}</p>}
       <button type="submit" disabled={saving}

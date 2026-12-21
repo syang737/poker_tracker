@@ -9,7 +9,7 @@ Stack: React + TypeScript + Vite, Tailwind, Supabase (Postgres + auth), installa
 ### 1. Supabase
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. **SQL Editor** → paste and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001`, `0002`, `0003`).
+2. **SQL Editor** → paste and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001` → `0004`).
 3. **Authentication → URL Configuration**: set **Site URL** to your deployed app URL, e.g. `https://your-app.vercel.app`. Add `http://localhost:5173` under **Redirect URLs** for local dev. Confirmation emails link back here.
 4. **Accounts**: open the app and tap **Create an account**.
    - With **Confirm email** on (Supabase's default, under Authentication → Sign In / Providers → Email), you get a confirmation link by email, then sign in.

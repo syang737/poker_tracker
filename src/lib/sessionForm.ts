@@ -1,3 +1,4 @@
+import type { StartValues } from './live'
 import { bigBlindOf, parseDuration, parseMoney, todayLocal } from './parse'
 import type { Format, Session, SessionInput, Venue } from './types'
 
@@ -147,5 +148,21 @@ export function validateForm(
       tags: v.tags,
       notes: v.notes.trim() || null,
     },
+  }
+}
+
+/** Validation for starting a live session: venue, game and buy-in only. */
+export function validateStart(
+  v: SessionFormValues,
+): { ok: true; values: StartValues } | { ok: false; errors: FormErrors } {
+  const errors: FormErrors = {}
+  if (!v.venueId) errors.venueId = 'Pick a venue'
+  if (v.games.length === 0) errors.games = 'Pick at least one game'
+  const buyIn = parseMoney(v.buyIn)
+  if (buyIn === null || buyIn < 0) errors.buyIn = 'Enter your buy-in'
+  if (Object.keys(errors).length > 0) return { ok: false, errors }
+  return {
+    ok: true,
+    values: { venueId: v.venueId, isOnline: v.isOnline, format: v.format, games: v.games, stakes: v.stakes, buyIn: buyIn! },
   }
 }

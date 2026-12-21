@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Session, SessionInput, Venue, VenueKind } from './types'
+import type { Session, SessionInput, SessionPatch, Venue, VenueKind } from './types'
 
 export interface VenuePatch {
   name?: string
@@ -10,12 +10,15 @@ export interface VenuePatch {
 
 export interface DataState {
   venues: Venue[]
-  /** All sessions, newest first. */
+  /** All sessions, newest first (includes a live one, if any). */
   sessions: Session[]
+  /** The in-progress live session, if any. */
+  active: Session | null
   loading: boolean
   error: string | null
   refresh: () => Promise<void>
-  saveSession: (input: SessionInput, id?: string) => Promise<Session>
+  saveSession: (input: SessionInput | (SessionInput & SessionPatch), id?: string) => Promise<Session>
+  patchSession: (id: string, patch: SessionPatch) => Promise<Session>
   deleteSession: (id: string) => Promise<void>
   createVenue: (name: string, kind: VenueKind, isOnline: boolean) => Promise<Venue>
   updateVenue: (id: string, patch: VenuePatch) => Promise<void>
