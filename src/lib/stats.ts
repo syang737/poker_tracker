@@ -1,0 +1,255 @@
+// Dashboard statistics: pure functions over sessions. One currency at a time —
+// amounts in different currencies are never added together.
+import { gameBucket } from './games'
+import { SUMMARY_TAG } from './sessions'
+import type { Format, Session, Venue } from './types'
+
+export type RangeKey = 'all' | '30d' | '90d' | '12m' | `y${number}`
+export type OnlineFilter = 'all' | 'live' | 'online'
+export type FormatFilter = 'poker' | Format
+
+export interface Filters {
+  range: RangeKey
+  currency: string
+  online: OnlineFilter
+  format: FormatFilter
+  venueId: string // '' = any
+  game: string // gameBucket value, '' = any
+  stakes: string
+  tag: string
+}
+
+export const DEFAULT_FILTERS: Omit<Filters, 'currency'> = {
+  range: 'all', online: 'all', format: 'poker', venueId: '', game: '', stakes: '', tag: '',
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+export const isSummary = (s: Session) => s.tags.includes(SUMMARY_TAG)
+
+function addDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+/** Inclusive [from, to] dates for a range; null bounds are open. */
+export function rangeBounds(range: RangeKey, today: string): [string | null, string | null] {
+  if (range === 'all') return [null, null]
+  if (range === '30d') return [addDays(today, -29), today]
+  if (range === '90d') return [addDays(today, -89), today]
+  if (range === '12m') return [addDays(today, -364), today]
+  const y = range.slice(1)
+  return [`${y}-01-01`, `${y}-12-31`]
+}
+
+/** Range presets: rolling windows, then each calendar year with data, newest first. */
+export function rangeOptions(sessions: Session[]): { value: RangeKey; label: string }[] {
+  const years = [...new Set(sessions.map((s) => s.date.slice(0, 4)))].sort().reverse()
+  return [
+    { value: 'all', label: 'All time' },
+    { value: '30d', label: 'Last 30 days' },
+    { value: '90d', label: 'Last 90 days' },
+    { value: '12m', label: 'Last 12 months' },
+    ...years.map((y) => ({ value: `y${y}` as RangeKey, label: y })),
+  ]
+}
+
+/** Currencies with completed sessions, most used first. */
+export function currenciesUsed(sessions: Session[]): string[] {
+  const counts = new Map<string, number>()
+  for (const s of sessions) if (s.status === 'completed') counts.set(s.currency, (counts.get(s.currency) ?? 0) + 1)
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([c]) => c)
+}
+
+export function applyFilters(sessions: Session[], f: Filters, today: string): Session[] {
+  const [from, to] = rangeBounds(f.range, today)
+  return sessions.filter((s) =>
+    s.status === 'completed' && s.net != null &&
+    s.currency === f.currency &&
+    (from == null || s.date >= from) && (to == null || s.date <= to) &&
+    (f.online === 'all' || s.is_online === (f.online === 'online')) &&
+    (f.format === 'poker' ? s.format !== 'table_game' : s.format === f.format) &&
+    (!f.venueId || s.venue_id === f.venueId) &&
+    (!f.game || gameBucket(s.games) === f.game) &&
+    (!f.stakes || s.stakes === f.stakes) &&
+    (!f.tag || s.tags.includes(f.tag)))
+}
+
+export interface Kpis {
+  net: number
+  sessions: number // individual sessions (monthly-summary rows excluded)
+  summaryRows: number
+  wins: number
+  winRate: number | null
+  avg: number | null
+  stdDev: number | null
+  minutes: number // played time of sessions with a length
+  timedSessions: number
+  perHour: number | null // net of timed sessions / their hours
+}
+
+/**
+ * Net includes monthly-summary rows (it's real money); per-session stats don't,
+ * because a month's total isn't one session.
+ */
+export function kpis(rows: Session[]): Kpis {
+  let net = 0
+  let summaryRows = 0
+  const nets: number[] = []
+  let minutes = 0
+  let timedNet = 0
+  let timedSessions = 0
+  for (const s of rows) {
+    const n = s.net ?? 0
+    net += n
+    if (isSummary(s)) { summaryRows++; continue }
+    nets.push(n)
+    if (s.duration_min && s.duration_min > 0) {
+      minutes += s.duration_min
+      timedNet += n
+      timedSessions++
+    }
+  }
+  const count = nets.length
+  const wins = nets.filter((n) => n > 0).length
+  const mean = count ? nets.reduce((a, b) => a + b, 0) / count : null
+  const stdDev = count > 1 && mean != null
+    ? Math.sqrt(nets.reduce((a, n) => a + (n - mean) ** 2, 0) / (count - 1))
+    : null
+  return {
+    net: round2(net),
+    sessions: count,
+    summaryRows,
+    wins,
+    winRate: count ? wins / count : null,
+    avg: mean == null ? null : round2(mean),
+    stdDev: stdDev == null ? null : round2(stdDev),
+    minutes,
+    timedSessions,
+    perHour: minutes > 0 ? round2(timedNet / (minutes / 60)) : null,
+  }
+}
+
+export interface CumPoint {
+  date: string
+  net: number // that day's net
+  cum: number // running total after that day
+}
+
+/** Running total, one point per day played, oldest first. */
+export function cumulative(rows: Session[]): CumPoint[] {
+  const byDay = new Map<string, number>()
+  for (const s of rows) byDay.set(s.date, (byDay.get(s.date) ?? 0) + (s.net ?? 0))
+  let cum = 0
+  return [...byDay.keys()].sort().map((date) => {
+    const net = round2(byDay.get(date)!)
+    cum = round2(cum + net)
+    return { date, net, cum }
+  })
+}
+
+/** Index of the highest and lowest running total (first occurrence). */
+export function extremes(points: CumPoint[]): { peak: number; trough: number } | null {
+  if (points.length === 0) return null
+  let peak = 0
+  let trough = 0
+  points.forEach((p, i) => {
+    if (p.cum > points[peak].cum) peak = i
+    if (p.cum < points[trough].cum) trough = i
+  })
+  return { peak, trough }
+}
+
+/** Largest peak-to-later-trough drop of the running total (0 if it never fell). */
+export function maxDrawdown(points: CumPoint[]): number {
+  let high = 0 // starting bankroll baseline counts as a high
+  let worst = 0
+  for (const p of points) {
+    high = Math.max(high, p.cum)
+    worst = Math.max(worst, high - p.cum)
+  }
+  return round2(worst)
+}
+
+export interface MonthPoint {
+  key: string // YYYY-MM
+  net: number
+  sessions: number // individual sessions
+  summaryRows: number // imported monthly totals
+}
+
+/** Monthly net, oldest first, with empty months between the first and last filled in as 0. */
+export function monthly(rows: Session[]): MonthPoint[] {
+  const map = new Map<string, MonthPoint>()
+  for (const s of rows) {
+    const key = s.date.slice(0, 7)
+    const m = map.get(key) ?? { key, net: 0, sessions: 0, summaryRows: 0 }
+    m.net = round2(m.net + (s.net ?? 0))
+    if (isSummary(s)) m.summaryRows++
+    else m.sessions++
+    map.set(key, m)
+  }
+  const keys = [...map.keys()].sort()
+  if (keys.length === 0) return []
+  const out: MonthPoint[] = []
+  let [y, m] = keys[0].split('-').map(Number)
+  const last = keys[keys.length - 1]
+  for (;;) {
+    const key = `${y}-${String(m).padStart(2, '0')}`
+    out.push(map.get(key) ?? { key, net: 0, sessions: 0, summaryRows: 0 })
+    if (key >= last) break
+    m++
+    if (m > 12) { m = 1; y++ }
+  }
+  return out
+}
+
+export type Dimension = 'venue' | 'game' | 'stakes' | 'online'
+
+export interface BreakdownRow {
+  key: string
+  label: string
+  net: number
+  sessions: number // individual sessions
+  rows: number // incl. summary rows
+  minutes: number
+  perHour: number | null
+}
+
+/** Net per venue / game / stakes / live-vs-online, best first. */
+export function breakdown(rows: Session[], dim: Dimension, venues: Venue[]): BreakdownRow[] {
+  const venueName = new Map(venues.map((v) => [v.id, v.name]))
+  const acc = new Map<string, BreakdownRow & { timedNet: number }>()
+  for (const s of rows) {
+    let key: string
+    let label: string
+    if (dim === 'venue') { key = s.venue_id; label = venueName.get(s.venue_id) ?? 'Unknown venue' }
+    else if (dim === 'game') { key = label = gameBucket(s.games) }
+    else if (dim === 'stakes') { key = s.stakes ?? ''; label = s.stakes ?? 'No stakes' }
+    else { key = s.is_online ? 'online' : 'live'; label = s.is_online ? 'Online' : 'Live' }
+    const r = acc.get(key) ?? { key, label, net: 0, sessions: 0, rows: 0, minutes: 0, perHour: null, timedNet: 0 }
+    const n = s.net ?? 0
+    r.net = round2(r.net + n)
+    r.rows++
+    if (!isSummary(s)) {
+      r.sessions++
+      if (s.duration_min && s.duration_min > 0) { r.minutes += s.duration_min; r.timedNet += n }
+    }
+    acc.set(key, r)
+  }
+  return [...acc.values()]
+    .map(({ timedNet, ...r }) => ({ ...r, perHour: r.minutes > 0 ? round2(timedNet / (r.minutes / 60)) : null }))
+    .sort((a, b) => b.net - a.net || a.label.localeCompare(b.label))
+}
+
+/** Filter choices that exist within the given sessions. */
+export function filterChoices(sessions: Session[], venues: Venue[]) {
+  const used = new Set(sessions.map((s) => s.venue_id))
+  return {
+    venues: venues.filter((v) => used.has(v.id)).sort((a, b) => a.name.localeCompare(b.name)),
+    games: [...new Set(sessions.map((s) => gameBucket(s.games)))].sort(),
+    stakes: [...new Set(sessions.map((s) => s.stakes).filter((x): x is string => !!x))].sort(),
+    tags: [...new Set(sessions.flatMap((s) => s.tags))].sort(),
+  }
+}
