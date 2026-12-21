@@ -24,3 +24,9 @@ dist-ssr
 *.sw?
 
 .env
+
+# Personal data exports / generated import SQL
+*.csv
+import.sql
+__pycache__/
+.pytest_cache/

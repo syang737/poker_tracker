@@ -19,3 +19,8 @@ export function formatDuration(minutes: number): string {
   if (h === 0) return `${m}m`
   return m === 0 ? `${h}h` : `${h}h ${m}m`
 }
+
+/** "1 session" / "3 sessions". */
+export function plural(n: number, word: string): string {
+  return `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`
+}

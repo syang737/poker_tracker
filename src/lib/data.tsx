@@ -1,0 +1,98 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { bigBlindOf } from './parse'
+import { DataContext, type DataState, type VenuePatch } from './data-context'
+import { supabase } from './supabase'
+import type { Session, SessionInput, Venue, VenueKind } from './types'
+
+const PAGE = 1000 // Supabase's default max rows per request
+
+async function fetchAllSessions(db: SupabaseClient): Promise<Session[]> {
+  const all: Session[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db
+      .from('sessions')
+      .select('*')
+      .order('date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE - 1)
+    if (error) throw error
+    all.push(...(data as Session[]))
+    if (data.length < PAGE) return all
+  }
+}
+
+function check<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message)
+  return res.data
+}
+
+export function DataProvider({ children }: { children: ReactNode }) {
+  const db = supabase!
+  const [venues, setVenues] = useState<Venue[]>([])
+  const [sessions, setSessions] = useState<Session[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const refresh = useCallback(async () => {
+    try {
+      const [v, s] = await Promise.all([
+        db.from('venues').select('*').order('name').then(check),
+        fetchAllSessions(db),
+      ])
+      setVenues(v as Venue[])
+      setSessions(s)
+      setError(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoading(false)
+    }
+  }, [db])
+
+  useEffect(() => {
+    // Initial load; refresh() only sets state once the network call resolves.
+    // eslint-disable-next-line react/set-state-in-effect
+    void refresh()
+  }, [refresh])
+
+  const value = useMemo<DataState>(() => {
+    const saveSession = async (input: SessionInput, id?: string) => {
+      const q = id ? db.from('sessions').update(input).eq('id', id) : db.from('sessions').insert(input)
+      const saved = check(await q.select().single()) as Session
+      await refresh()
+      return saved
+    }
+    const deleteSession = async (id: string) => {
+      check(await db.from('sessions').delete().eq('id', id))
+      await refresh()
+    }
+    const createVenue = async (name: string, kind: VenueKind, isOnline: boolean) => {
+      const venue = check(
+        await db.from('venues').insert({ name: name.trim(), kind, is_online_default: isOnline }).select().single(),
+      ) as Venue
+      await refresh()
+      return venue
+    }
+    const updateVenue = async (id: string, patch: VenuePatch) => {
+      const p = patch.name === undefined ? patch : { ...patch, name: patch.name.trim() }
+      check(await db.from('venues').update(p).eq('id', id))
+      await refresh()
+    }
+    const mergeVenue = async (fromId: string, intoId: string) => {
+      check(await db.from('sessions').update({ venue_id: intoId }).eq('venue_id', fromId))
+      check(await db.from('venues').delete().eq('id', fromId))
+      await refresh()
+    }
+    const renameStakes = async (from: string, to: string) => {
+      check(await db.from('sessions').update({ stakes: to.trim() || null, big_blind: bigBlindOf(to) }).eq('stakes', from))
+      await refresh()
+    }
+    return {
+      venues, sessions, loading, error, refresh,
+      saveSession, deleteSession, createVenue, updateVenue, mergeVenue, renameStakes,
+    }
+  }, [db, venues, sessions, loading, error, refresh])
+
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>
+}

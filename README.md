@@ -9,7 +9,7 @@ Stack: React + TypeScript + Vite, Tailwind, Supabase (Postgres + auth), installa
 ### 1. Supabase
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. **SQL Editor** → paste and run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql).
+2. **SQL Editor** → paste and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_…`, then `0002_…`).
 3. **Authentication → Emails**: edit both the **Confirm signup** template (used for your first sign-in) and the **Magic Link** template (used after that) so the body includes the one-time code, for example:
 
    ```html
@@ -42,6 +42,27 @@ To try it on your phone on the same Wi-Fi: `npm run dev -- --host`, then open th
 
 Supabase free projects may pause when idle. [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) pings the API twice a week once you add the `SUPABASE_URL` and `SUPABASE_ANON_KEY` repository secrets (GitHub → Settings → Secrets and variables → Actions).
 
+## Importing the Google Sheet
+
+1. Sign in to the app once, so your user exists.
+2. In Google Sheets, open the **Raw Data** tab → File → Download → **CSV**.
+3. Generate the import SQL (Python 3.10+, no dependencies):
+
+   ```bash
+   python scripts/import_sheet.py ~/Downloads/raw.csv --email you@example.com > import.sql
+   ```
+
+   It prints a summary and a **Review** list to the terminal: rows where In/Out disagree with Net, stake labels it partly guessed, and so on. Venue types and online defaults come from the `VENUES` table at the top of the script. Edit it if a guess is wrong, or fix things later in Settings.
+4. Paste `import.sql` into the Supabase **SQL Editor** and run it. It runs in one transaction, prints the session count and total net for reconciliation, and refuses to run twice.
+
+How the sheet maps:
+- "Game type" becomes the **venue**. The game is parsed out of "Stake": `2/2 PLO` becomes PLO at 2/2, and `2/5 + 5/5 big o` becomes NLH + Big O at 2/5 + 5/5.
+- Blackjack, roulette, craps and pai gow rows become format **table game**, so poker stats can exclude them.
+- TinyLeagues "Monthly Sum" rows are tagged `#monthly-summary`, since they're monthly totals, not sessions.
+- Where In/Out don't match Net, Net wins and In/Out are kept in the notes.
+
+`*.csv` and `import.sql` are git-ignored so your data doesn't get committed.
+
 ## Scripts
 
 | Command | What it does |
@@ -51,6 +72,7 @@ Supabase free projects may pause when idle. [`.github/workflows/keep-alive.yml`]
 | `npm run typecheck` | TypeScript only |
 | `npm run lint` | oxlint |
 | `npm test` | Vitest unit tests |
+| `cd scripts && python -m pytest` | Importer tests |
 
 ## Security note
 

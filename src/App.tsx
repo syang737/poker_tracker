@@ -1,10 +1,12 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import Layout from './components/Layout'
 import { AuthProvider } from './lib/auth'
+import { DataProvider } from './lib/data'
 import { useAuth } from './lib/auth-context'
 import { supabase } from './lib/supabase'
 import AddSession from './pages/AddSession'
 import Dashboard from './pages/Dashboard'
+import EditSession from './pages/EditSession'
 import Insights from './pages/Insights'
 import Login from './pages/Login'
 import Sessions from './pages/Sessions'
@@ -17,16 +19,19 @@ function AppRoutes() {
   if (!session) return <Login />
 
   return (
+    <DataProvider>
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
         <Route path="sessions" element={<Sessions />} />
+        <Route path="sessions/:id" element={<EditSession />} />
         <Route path="add" element={<AddSession />} />
         <Route path="insights" element={<Insights />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </DataProvider>
   )
 }
 

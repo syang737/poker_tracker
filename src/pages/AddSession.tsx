@@ -1,11 +1,33 @@
+import { useNavigate } from 'react-router'
+import DataGate from '../components/DataGate'
 import PageHeader from '../components/PageHeader'
-import Placeholder from '../components/Placeholder'
+import SessionForm from '../components/SessionForm'
+import { useData } from '../lib/data-context'
+import { lastRealSession } from '../lib/sessions'
+import { defaultsFromLast } from '../lib/sessionForm'
+
+function AddSessionForm() {
+  const { sessions, venues, saveSession } = useData()
+  const navigate = useNavigate()
+  return (
+    <SessionForm
+      initial={defaultsFromLast(lastRealSession(sessions), venues)}
+      submitLabel="Save session"
+      onSubmit={async (input) => {
+        await saveSession(input)
+        navigate('/sessions')
+      }}
+    />
+  )
+}
 
 export default function AddSession() {
   return (
     <>
-      <PageHeader title="Add session" />
-      <Placeholder>Quick add (Phase 1) and live sessions (Phase 2) go here.</Placeholder>
+      <PageHeader title="Log a session" />
+      <DataGate>
+        <AddSessionForm />
+      </DataGate>
     </>
   )
 }
