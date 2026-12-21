@@ -42,7 +42,7 @@ Supabase free projects may pause when idle. [`.github/workflows/keep-alive.yml`]
 3. Generate the import SQL (Python 3.10+, no dependencies):
 
    ```bash
-   python scripts/import_sheet.py ~/Downloads/raw.csv --email you@example.com > import.sql
+   python scripts/import_sheet.py raw.csv --email you@example.com -o import.sql
    ```
 
    It prints a summary and a **Review** list to the terminal: rows where In/Out disagree with Net, stake labels it partly guessed, and so on. Venue types and online defaults come from the `VENUES` table at the top of the script. Edit it if a guess is wrong, or fix things later in Settings.

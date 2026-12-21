@@ -47,3 +47,19 @@ def test_parse_money():
 def test_parse_date_two_and_four_digit_years():
     assert parse_date("11/28/2022").isoformat() == "2022-11-28"
     assert parse_date("3/7/23").isoformat() == "2023-03-07"
+
+
+def test_output_file_is_utf8_with_non_ascii_notes(tmp_path):
+    from import_sheet import main
+
+    csv_path = tmp_path / "raw.csv"
+    csv_path.write_text(
+        "Date,Game type,Stake,In ,Out,Net,Cumulative Net,Notes\n"
+        "1/2/2023,Café Game,1/2,$100.00,$150.00,$50.00,$50.00,niño → river\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "import.sql"
+    assert main([str(csv_path), "--email", "me@example.com", "-o", str(out)]) == 0
+    sql = out.read_text(encoding="utf-8")
+    assert "niño → river" in sql and "'Café Game'" in sql
+    sql.encode("utf-8")  # round-trips

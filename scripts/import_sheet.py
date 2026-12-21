@@ -1,7 +1,7 @@
 """Convert the Google Sheet's "Raw Data" tab (exported as CSV) into a SQL import script.
 
 Usage:
-    python scripts/import_sheet.py raw.csv --email you@example.com > import.sql
+    python scripts/import_sheet.py raw.csv --email you@example.com -o import.sql
 
 Then paste import.sql into the Supabase SQL editor. It runs in one transaction and refuses
 to run if that user already has sessions, so it can't double-import.
@@ -244,7 +244,7 @@ def build_sql(rows: list[Row], email: str) -> str:
         "do $$",
         "begin",
         "  if (select count(*) from _import_user) <> 1 then",
-        "    raise exception 'No user with that email. Create the user in Authentication → Users first.';",
+        "    raise exception 'No user with that email. Create the user in Authentication > Users first.';",
         "  end if;",
         "  if exists (select 1 from public.sessions where user_id = (select id from _import_user)) then",
         "    raise exception 'This user already has sessions; refusing to import twice.';",
@@ -311,6 +311,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("csv", help="CSV export of the 'Raw Data' tab")
     ap.add_argument("--email", required=True, help="the email you sign in to the app with")
+    ap.add_argument("-o", "--out", help="write SQL to this file (UTF-8) instead of stdout")
     args = ap.parse_args(argv)
 
     report: list[str] = []
@@ -329,6 +330,7 @@ def main(argv: list[str] | None = None) -> int:
         by_format.setdefault(r.parsed.format, []).append(r)
 
     err = sys.stderr
+    err.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
     print(f"Parsed {len(rows)} sessions, total net {sum(r.net for r in rows)}", file=err)
     for fmt, rs in sorted(by_format.items()):
         print(f"  {fmt:<11} {len(rs):>4} rows  net {sum(r.net for r in rs)}", file=err)
@@ -339,7 +341,15 @@ def main(argv: list[str] | None = None) -> int:
         for line in report:
             print("  - " + line, file=err)
 
-    sys.stdout.write(build_sql(rows, args.email))
+    sql = build_sql(rows, args.email)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8", newline="\n") as f:
+            f.write(sql)
+        print(f"\nWrote {args.out}", file=err)
+    else:
+        # Windows consoles/redirects default to cp1252; notes can contain any character.
+        sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
+        sys.stdout.write(sql)
     return 0
 
 
