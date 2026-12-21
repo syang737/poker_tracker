@@ -103,7 +103,7 @@ export default function CumulativeChart({ points, currency }: { points: CumPoint
           role="img"
           aria-label={`Cumulative net over time, ending at ${formatNet(points[points.length - 1].cum, currency)}. Use arrow keys to step through days.`}
           tabIndex={0}
-          className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+          className="touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-muted"
           onPointerMove={onMove}
           onPointerDown={onMove}
           onPointerLeave={() => setActive(null)}
@@ -134,8 +134,8 @@ export default function CumulativeChart({ points, currency }: { points: CumPoint
       )}
       {p && active != null && (
         <Tooltip x={xs[active]} width={width}>
-          <p className="text-sm font-semibold text-slate-100 tabular-nums">{formatNet(p.cum, currency)}</p>
-          <p className="text-slate-400">{dayLabelLong(p.date)} · day {formatNet(p.net, currency)}</p>
+          <p className="text-sm font-semibold text-ink tabular-nums">{formatNet(p.cum, currency)}</p>
+          <p className="text-muted">{dayLabelLong(p.date)} · day {formatNet(p.net, currency)}</p>
         </Tooltip>
       )}
     </div>

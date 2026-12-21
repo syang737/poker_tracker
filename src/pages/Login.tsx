@@ -74,9 +74,9 @@ export default function Login() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6">
-      <img src="/favicon.svg" alt="" className="mx-auto size-20" />
-      <h1 className="mt-6 text-center text-3xl font-bold tracking-tight">Poker Tracker</h1>
-      <p className="mt-2 text-center text-sm text-slate-400">{signup ? 'Create your account' : 'Sign in'}</p>
+      <img src="/favicon.svg" alt="" className="mx-auto size-14" />
+      <h1 className="mt-6 text-center text-2xl font-semibold">poker.potpourri.lol</h1>
+      <p className="mt-2 text-center text-sm text-muted">{signup ? 'Create your account' : 'Sign in'}</p>
 
       <form onSubmit={submit} className="mt-8 space-y-3">
         <input
@@ -111,18 +111,18 @@ export default function Login() {
           />
         )}
         <button type="submit" disabled={busy}
-          className="w-full rounded-xl bg-emerald-500 py-3 font-semibold text-slate-950 disabled:opacity-60">
+          className="w-full rounded bg-ink py-3 font-semibold text-surface disabled:opacity-60">
           {busy ? (signup ? 'Creating…' : 'Signing in…') : signup ? 'Create account' : 'Sign in'}
         </button>
       </form>
 
-      {error && <p className="mt-3 text-center text-sm text-red-400">{error}</p>}
-      {notice && <p className="mt-3 rounded-xl bg-slate-900 p-3 text-center text-sm text-slate-300">{notice}</p>}
+      {error && <p className="mt-3 text-center text-sm text-loss">{error}</p>}
+      {notice && <p className="mt-3 rounded border border-line bg-surface p-3 text-center text-sm text-ink">{notice}</p>}
 
       <button
         type="button"
         onClick={() => switchMode(signup ? 'signin' : 'signup')}
-        className="mt-6 text-center text-sm text-emerald-400"
+        className="mt-6 text-center text-sm text-sage"
       >
         {signup ? 'Already have an account? Sign in' : 'New here? Create an account'}
       </button>

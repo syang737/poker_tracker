@@ -4,10 +4,11 @@ import { Card, Tile } from '../components/cards'
 import { dayLabelLong, monthShort, signColor } from '../components/charts/theme'
 import DataGate from '../components/DataGate'
 import PageHeader from '../components/PageHeader'
-import { caret, chipSelect, netClass } from '../components/styles'
+import Picker from '../components/Picker'
+import { netClass } from '../components/styles'
 import { Segmented } from '../components/ui'
 import { useData } from '../lib/data-context'
-import { currencySymbol, formatNet, formatStakes, plural } from '../lib/format'
+import { currencyOptions, formatNet, formatStakes, plural } from '../lib/format'
 import { gameLabel } from '../lib/games'
 import { todayLocal } from '../lib/parse'
 import {
@@ -63,10 +64,10 @@ function Rankings({ rows, currency, minSessions, setMin, dim, setDim }: {
   return (
     <Card title="Rankings" subtitle={`Minimum ${plural(minSessions, 'session')} to rank`}
       action={
-        <div className="flex items-center rounded-lg border border-slate-700 text-sm" role="group" aria-label="Minimum sessions">
-          <button type="button" aria-label="Fewer" onClick={() => setMin(Math.max(1, minSessions - 1))} className="px-2.5 py-1 active:bg-slate-800">−</button>
+        <div className="flex items-center rounded-lg border border-line text-sm" role="group" aria-label="Minimum sessions">
+          <button type="button" aria-label="Fewer" onClick={() => setMin(Math.max(1, minSessions - 1))} className="px-2.5 py-1 active:bg-stone">−</button>
           <span className="min-w-6 text-center tabular-nums">{minSessions}</span>
-          <button type="button" aria-label="More" onClick={() => setMin(Math.min(50, minSessions + 1))} className="px-2.5 py-1 active:bg-slate-800">+</button>
+          <button type="button" aria-label="More" onClick={() => setMin(Math.min(50, minSessions + 1))} className="px-2.5 py-1 active:bg-stone">+</button>
         </div>
       }>
       <div className="space-y-2">
@@ -74,7 +75,7 @@ function Rankings({ rows, currency, minSessions, setMin, dim, setDim }: {
         <Segmented<Metric> value={metric} onChange={setMetric} options={METRICS} />
       </div>
       {ranked.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-400">
+        <p className="mt-4 text-sm text-muted">
           {metric === 'perHour' ? 'Nothing to rank by hour yet: log session lengths (or use the live timer).' : 'Nothing meets the minimum yet. Lower it with −.'}
         </p>
       ) : (
@@ -83,15 +84,15 @@ function Rankings({ rows, currency, minSessions, setMin, dim, setDim }: {
             const v = value(r)
             return (
               <li key={r.key} className="flex items-start gap-3">
-                <span className="w-5 pt-0.5 text-right text-xs text-slate-500 tabular-nums">{i + 1}</span>
+                <span className="w-5 pt-0.5 text-right text-xs text-muted tabular-nums">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-3">
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{r.label}</span>
                     <span className={`shrink-0 text-sm font-semibold tabular-nums ${netClass(v)}`}>{fmt(v)}</span>
                   </div>
-                  <p className="text-xs text-slate-500">{sample(r)}</p>
+                  <p className="text-xs text-muted">{sample(r)}</p>
                   <div className="relative mt-1.5 h-1.5" aria-hidden>
-                    {lo < 0 && <div className="absolute inset-y-[-2px] w-px bg-slate-600" style={{ left: `${zero}%` }} />}
+                    {lo < 0 && <div className="absolute inset-y-[-2px] w-px bg-axis" style={{ left: `${zero}%` }} />}
                     <div className="absolute inset-y-0" style={{
                       left: v >= 0 ? `${zero}%` : `${zero - (-v / range) * 100}%`,
                       width: `max(${(Math.abs(v) / range) * 100}%, 2px)`,
@@ -106,7 +107,7 @@ function Rankings({ rows, currency, minSessions, setMin, dim, setDim }: {
         </ol>
       )}
       {hidden > 0 && ranked.length > 0 && (
-        <p className="mt-3 text-xs text-slate-500">{hidden} more below the minimum{metric === 'perHour' ? ' or without lengths' : ''}.</p>
+        <p className="mt-3 text-xs text-muted">{hidden} more below the minimum{metric === 'perHour' ? ' or without lengths' : ''}.</p>
       )}
     </Card>
   )
@@ -115,10 +116,10 @@ function Rankings({ rows, currency, minSessions, setMin, dim, setDim }: {
 function SessionLine({ s, venue }: { s: Session; venue: string }) {
   const meta = [dayLabelLong(s.date), [formatStakes(s.stakes, s.currency), gameLabel(s.games)].filter(Boolean).join(' ')].filter(Boolean)
   return (
-    <Link to={`/sessions/${s.id}`} className="flex items-center gap-3 py-2.5 active:bg-slate-800">
+    <Link to={`/sessions/${s.id}`} className="flex items-center gap-3 py-2.5 active:bg-stone">
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{venue}</p>
-        <p className="truncate text-xs text-slate-500">{meta.join(' · ')}</p>
+        <p className="truncate text-xs text-muted">{meta.join(' · ')}</p>
       </div>
       <span className={`shrink-0 text-sm font-semibold tabular-nums ${netClass(s.net)}`}>{formatNet(s.net ?? 0, s.currency)}</span>
     </Link>
@@ -169,34 +170,31 @@ function InsightsBody() {
 
   return (
     <div className="space-y-4">
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        <select aria-label="Period" value={prefs.range} onChange={(e) => setPrefs({ ...prefs, range: e.target.value as RangeKey })} className={chipSelect} style={caret}>
-          {ranges.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-        </select>
+      <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
+        <Picker label="Period" variant="chip" value={prefs.range} options={ranges} onChange={(range) => setPrefs({ ...prefs, range })} />
         {currencies.length > 1 && (
-          <select aria-label="Currency" value={currency} onChange={(e) => setPrefs({ ...prefs, currency: e.target.value })} className={chipSelect} style={caret}>
-            {currencies.map((c) => <option key={c} value={c}>{c} ({currencySymbol(c)})</option>)}
-          </select>
+          <Picker label="Currency" variant="chip" value={currency} options={currencyOptions(undefined, currencies)}
+            onChange={(c) => setPrefs({ ...prefs, currency: c })} />
         )}
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-2xl bg-slate-900 p-6 text-center">
+        <div className="rounded-xl border border-line bg-surface p-6 text-center">
           <p className="font-semibold">No sessions in this period</p>
-          <p className="mt-1 text-sm text-slate-400">Pick another period above.</p>
+          <p className="mt-1 text-sm text-muted">Pick another period above.</p>
         </div>
       ) : (
         <>
           <section>
-            <p className="text-sm text-slate-400">{isYear ? `${rangeLabel} in review` : rangeLabel}</p>
-            <p className={`text-5xl font-bold tracking-tight ${netClass(k.net)}`}>{money(k.net)}</p>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="text-sm text-muted">{isYear ? `${rangeLabel} in review` : rangeLabel}</p>
+            <p className={`text-5xl font-semibold tracking-tight ${netClass(k.net)}`}>{money(k.net)}</p>
+            <p className="mt-1 text-sm text-muted">
               {plural(k.sessions, 'session')}
               {k.summaryRows > 0 && ` + ${plural(k.summaryRows, 'monthly total')}`}
               {k.stdDev != null && ` · ±${formatNet(k.stdDev, currency).slice(1)} per session`}
             </p>
             {tableGames.length > 0 && (
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-muted">
                 Poker only. Table games: {money(tableNet)} over {plural(tableGames.length, 'session')}; with them, {money(Math.round((k.net + tableNet) * 100) / 100)}.
               </p>
             )}
@@ -212,7 +210,7 @@ function InsightsBody() {
           </div>
 
           <Card title="Streaks" subtitle="Consecutive winning or losing sessions">
-            <dl className="divide-y divide-slate-800 text-sm">
+            <dl className="divide-y divide-line text-sm">
               {([
                 ['Longest winning streak', st.longestWin],
                 ['Longest losing streak', st.longestLoss],
@@ -220,7 +218,7 @@ function InsightsBody() {
                 <div key={label} className="flex items-baseline gap-3 py-2">
                   <dt className="flex-1">
                     {label}
-                    {s && <span className="block text-xs text-slate-500">{span(s)} · {money(s.net)}</span>}
+                    {s && <span className="block text-xs text-muted">{span(s)} · {money(s.net)}</span>}
                   </dt>
                   <dd className="font-semibold tabular-nums">{s ? plural(s.length, 'session') : '—'}</dd>
                 </div>
@@ -228,7 +226,7 @@ function InsightsBody() {
               <div className="flex items-baseline gap-3 py-2">
                 <dt className="flex-1">
                   {isYear ? 'Ended the year on' : 'Current streak'}
-                  {st.current && <span className="block text-xs text-slate-500">since {dayLabelLong(st.current.from)} · {money(st.current.net)}</span>}
+                  {st.current && <span className="block text-xs text-muted">since {dayLabelLong(st.current.from)} · {money(st.current.net)}</span>}
                 </dt>
                 <dd className="font-semibold">{st.current ? `${st.current.length} ${st.current.sign > 0 ? 'win' : 'loss'}${st.current.length === 1 ? '' : st.current.sign > 0 ? 's' : 'es'}` : '—'}</dd>
               </div>
@@ -239,9 +237,9 @@ function InsightsBody() {
 
           <Card title="Top sessions">
             <Segmented value={topKind} onChange={setTopKind} options={[{ value: 'wins', label: 'Biggest wins' }, { value: 'losses', label: 'Biggest losses' }]} />
-            <div className="mt-2 divide-y divide-slate-800">
+            <div className="mt-2 divide-y divide-line">
               {top.length ? top.map((s) => <SessionLine key={s.id} s={s} venue={venueName.get(s.venue_id) ?? 'Unknown venue'} />)
-                : <p className="py-3 text-sm text-slate-400">None in this period.</p>}
+                : <p className="py-3 text-sm text-muted">None in this period.</p>}
             </div>
           </Card>
 
@@ -249,14 +247,14 @@ function InsightsBody() {
             <div className="grid grid-cols-2 gap-4 text-sm">
               {([['Best', 1], ['Worst', -1]] as const).map(([label, dir]) => (
                 <div key={label}>
-                  <p className="mb-1 text-xs text-slate-400">{label}</p>
+                  <p className="mb-1 text-xs text-muted">{label}</p>
                   {topMonths(months, 3, dir).map((m) => (
                     <p key={m.key} className="flex justify-between py-1">
                       <span>{monthShort(m.key)}</span>
                       <span className={`tabular-nums ${netClass(m.net)}`}>{money(m.net)}</span>
                     </p>
                   ))}
-                  {topMonths(months, 1, dir).length === 0 && <p className="py-1 text-slate-500">—</p>}
+                  {topMonths(months, 1, dir).length === 0 && <p className="py-1 text-muted">—</p>}
                 </div>
               ))}
             </div>
@@ -265,7 +263,7 @@ function InsightsBody() {
           {years.length > 1 && (
             <Card title="By year">
               <table className="w-full text-sm tabular-nums">
-                <thead className="text-xs text-slate-400">
+                <thead className="text-xs text-muted">
                   <tr>
                     <th className="py-1.5 text-left font-medium">Year</th>
                     <th className="py-1.5 text-right font-medium">Sessions</th>
@@ -273,20 +271,20 @@ function InsightsBody() {
                     <th className="py-1.5 text-right font-medium">Net</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-line">
                   {years.map(({ y, k: yk }) => (
                     <tr key={y}>
                       <td className="py-2">
-                        <button type="button" onClick={() => { setPrefs({ ...prefs, range: `y${y}` as RangeKey }); window.scrollTo(0, 0) }} className="font-medium underline decoration-slate-600 underline-offset-4">{y}</button>
+                        <button type="button" onClick={() => { setPrefs({ ...prefs, range: `y${y}` as RangeKey }); window.scrollTo(0, 0) }} className="font-medium underline decoration-line underline-offset-4">{y}</button>
                       </td>
-                      <td className="py-2 text-right text-slate-300">{yk.sessions}{yk.summaryRows ? '*' : ''}</td>
+                      <td className="py-2 text-right text-ink">{yk.sessions}{yk.summaryRows ? '*' : ''}</td>
                       <td className={`py-2 text-right ${netClass(yk.avg)}`}>{yk.avg == null ? '—' : money(yk.avg)}</td>
                       <td className={`py-2 text-right font-semibold ${netClass(yk.net)}`}>{money(yk.net)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {years.some((x) => x.k.summaryRows) && <p className="mt-2 text-xs text-slate-500">* plus imported monthly totals (in net, not in sessions or average)</p>}
+              {years.some((x) => x.k.summaryRows) && <p className="mt-2 text-xs text-muted">* plus imported monthly totals (in net, not in sessions or average)</p>}
             </Card>
           )}
         </>

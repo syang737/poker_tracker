@@ -1,3 +1,4 @@
+import Picker from '../../components/Picker'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import DataGate from '../../components/DataGate'
@@ -9,10 +10,10 @@ import { friendlyError } from '../../lib/errors'
 import { addTo, formatStakes, formatTotals, plural, totalsSign, type Totals } from '../../lib/format'
 import { KIND_LABELS, type Venue, type VenueKind } from '../../lib/types'
 
-const card = 'rounded-2xl bg-slate-900'
+const card = 'rounded-xl border border-line bg-surface'
 
 export function BackLink() {
-  return <Link to="/settings" className="mb-2 inline-block text-sm text-emerald-400">‹ Settings</Link>
+  return <Link to="/settings" className="mb-2 inline-block text-sm text-sage">‹ Settings</Link>
 }
 
 function VenueEditor({ venue, others, onDone }: { venue: Venue; others: Venue[]; onDone: () => void }) {
@@ -49,36 +50,33 @@ function VenueEditor({ venue, others, onDone }: { venue: Venue; others: Venue[];
   return (
     <div className="space-y-3 px-4 pt-1 pb-4">
       <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} aria-label="Venue name" />
-      <select value={kind} onChange={(e) => setKind(e.target.value as VenueKind)} className={inputClass} aria-label="Kind">
-        {(Object.keys(KIND_LABELS) as VenueKind[]).map((k) => (
-          <option key={k} value={k}>{KIND_LABELS[k]}</option>
-        ))}
-      </select>
+      <Picker label="Kind" value={kind} onChange={setKind}
+        options={(Object.keys(KIND_LABELS) as VenueKind[]).map((k) => ({ value: k, label: KIND_LABELS[k] }))} />
       <Segmented
         value={online ? 'online' : 'live'}
         options={[{ value: 'live', label: 'Live by default' }, { value: 'online', label: 'Online by default' }]}
         onChange={(x) => setOnline(x === 'online')}
       />
-      <label className="flex items-center gap-3 text-sm text-slate-300">
-        <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="size-5 accent-emerald-500" />
+      <label className="flex items-center gap-3 text-sm text-ink">
+        <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="size-5 accent-ink" />
         Archived (hidden from quick add)
       </label>
       <button disabled={busy} onClick={() => void save()}
-        className="w-full rounded-xl bg-emerald-500 py-2.5 font-semibold text-slate-950 disabled:opacity-60">
+        className="w-full rounded bg-ink py-2.5 font-semibold text-surface disabled:opacity-60">
         Save venue
       </button>
 
       <div className="flex gap-2 pt-2">
-        <select value={mergeInto} onChange={(e) => setMergeInto(e.target.value)} className={inputClass} aria-label="Merge into">
-          <option value="">Merge into…</option>
-          {others.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-        </select>
+        <div className="min-w-0 flex-1">
+          <Picker label="Merge into" value={mergeInto} onChange={setMergeInto} display={mergeInto ? undefined : 'Merge into…'}
+            options={others.map((o) => ({ value: o.id, label: o.name }))} />
+        </div>
         <button disabled={busy || !mergeInto} onClick={() => void merge()}
-          className="rounded-xl border border-slate-700 px-4 font-medium text-amber-400 disabled:opacity-40">
+          className="rounded border border-line px-4 font-medium disabled:opacity-40">
           Merge
         </button>
       </div>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-sm text-loss">{error}</p>}
     </div>
   )
 }
@@ -101,17 +99,17 @@ function VenuesList() {
     <section>
       <BackLink />
       <PageHeader title="My venues" />
-      <p className="mb-3 px-1 text-sm text-slate-400">Rename, set online defaults, archive, or merge duplicates.</p>
-      <ul className={`${card} divide-y divide-slate-800`}>
+      <p className="mb-3 px-1 text-sm text-muted">Rename, set online defaults, archive, or merge duplicates.</p>
+      <ul className={`${card} divide-y divide-line`}>
         {venues.map((v) => {
           const st = stats.get(v.id) ?? { count: 0, totals: {} }
           return (
             <li key={v.id}>
               <button onClick={() => setOpen(open === v.id ? null : v.id)}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-slate-800">
+                className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-stone">
                 <div className="min-w-0 flex-1">
-                  <p className={`truncate font-medium ${v.archived ? 'text-slate-500' : ''}`}>{v.name}</p>
-                  <p className="text-sm text-slate-400">
+                  <p className={`truncate font-medium ${v.archived ? 'text-muted' : ''}`}>{v.name}</p>
+                  <p className="text-sm text-muted">
                     {KIND_LABELS[v.kind]}{v.is_online_default && v.kind !== 'online_site' ? ' · Online' : ''}{v.archived ? ' · Archived' : ''} · {plural(st.count, 'session')}
                   </p>
                 </div>
@@ -125,7 +123,7 @@ function VenuesList() {
             </li>
           )
         })}
-        {venues.length === 0 && <li className="px-4 py-3 text-sm text-slate-500">No venues yet. Add one when logging a session.</li>}
+        {venues.length === 0 && <li className="px-4 py-3 text-sm text-muted">No venues yet. Add one when logging a session.</li>}
       </ul>
     </section>
   )
@@ -163,27 +161,27 @@ function StakesList() {
     <section>
       <BackLink />
       <PageHeader title="My stakes" />
-      {stakes.length === 0 && <p className="text-sm text-slate-500">No stakes yet. They appear here once you log sessions.</p>}
-      <p className="mb-3 px-1 text-sm text-slate-400">Rename a label across all sessions, e.g. to merge “1/2 ” into “1/2”.</p>
-      <ul className={`${card} divide-y divide-slate-800`}>
+      {stakes.length === 0 && <p className="text-sm text-muted">No stakes yet. They appear here once you log sessions.</p>}
+      <p className="mb-3 px-1 text-sm text-muted">Rename a label across all sessions, e.g. to merge “1/2 ” into “1/2”.</p>
+      <ul className={`${card} divide-y divide-line`}>
         {stakes.map(([key, { label, currency, count }]) => (
           <li key={key} className="px-4 py-3">
             {editing === key ? (
               <div className="flex gap-2">
                 <input autoFocus value={value} onChange={(e) => setValue(e.target.value)} className={inputClass} aria-label="New label" />
-                <button onClick={() => void save(label, currency)} className="rounded-xl bg-emerald-500 px-4 font-semibold text-slate-950">Save</button>
-                <button onClick={() => setEditing(null)} className="px-2 text-slate-400">✕</button>
+                <button onClick={() => void save(label, currency)} className="rounded bg-ink px-4 font-semibold text-surface">Save</button>
+                <button onClick={() => setEditing(null)} className="px-2 text-muted">✕</button>
               </div>
             ) : (
               <button onClick={() => { setEditing(key); setValue(label) }} className="flex w-full justify-between text-left">
-                <span className="font-medium">{formatStakes(label, currency)} <span className="text-xs text-slate-500">{currency}</span></span>
-                <span className="text-sm text-slate-400">{plural(count, 'session')}</span>
+                <span className="font-medium">{formatStakes(label, currency)} <span className="text-xs text-muted">{currency}</span></span>
+                <span className="text-sm text-muted">{plural(count, 'session')}</span>
               </button>
             )}
           </li>
         ))}
       </ul>
-      {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-2 text-sm text-loss">{error}</p>}
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { DateTimeField } from '../components/DatePicker'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import DataGate from '../components/DataGate'
@@ -25,7 +26,7 @@ function StartLive() {
   const { sessions, venues, saveSession } = useData()
   return (
     <>
-      <p className="mb-5 text-sm text-slate-400">
+      <p className="mb-5 text-sm text-muted">
         The clock runs from when you tap start, even if you close the app or lock your phone.
       </p>
       <SessionForm
@@ -102,7 +103,7 @@ function Running({ s }: { s: Session }) {
     if (!endDate || (s.start_at && endDate < new Date(s.start_at))) return setError('End time must be after the start')
     return run(async () => {
       await patchSession(s.id, { ...endPatch(s, cashOutNum, endDate), notes: notes.trim() || null })
-      navigate('/sessions')
+      navigate('/sessions', { state: { highlight: s.id } })
     })
   }
 
@@ -113,46 +114,47 @@ function Running({ s }: { s: Session }) {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl bg-slate-900 p-6 text-center">
-        <p className="flex items-center justify-center gap-2 text-sm font-medium text-slate-300">
-          <span className={`size-2.5 rounded-full ${paused ? 'bg-amber-400' : 'animate-pulse bg-emerald-400'}`} />
+      <section className="relative rounded-xl border border-line bg-surface p-6 text-center">
+        {/* Active indicator: a straight vermilion bar, not a glow. */}
+        <span aria-hidden className="absolute inset-y-6 left-0 w-0.5 bg-accent" />
+        <p className="flex items-center justify-center gap-2 text-sm font-medium text-ink">
+          <span className={`size-2.5 rounded-full ${paused ? 'bg-muted' : 'bg-accent'}`} />
           {paused ? 'On break' : 'Live'} · {venue}{s.stakes ? ` · ${formatStakes(s.stakes, s.currency)}` : ''} · {gameLabel(s.games)}
         </p>
-        <p className={`mt-3 font-mono text-6xl font-semibold tabular-nums ${paused ? 'text-amber-300' : ''}`}>
+        <p className={`mt-3 text-6xl font-semibold tabular-nums ${paused ? 'text-muted' : ''}`}>
           {formatClock(played)}
         </p>
-        <p className="mt-2 text-sm text-slate-400">
+        <p className="mt-2 text-sm text-muted">
           Started {startTime}
           {breakSeconds(s, now) >= 60 && ` · ${Math.round(breakSeconds(s, now) / 60)}m break`}
           {' · '}
-          <button type="button" onClick={() => setEditingStart((x) => !x)} className="text-emerald-400">edit</button>
+          <button type="button" onClick={() => setEditingStart((x) => !x)} className="text-sage">edit</button>
         </p>
         {editingStart && (
-          <div className="mt-3 flex gap-2">
-            <input type="datetime-local" value={startValue} onChange={(e) => setStartValue(e.target.value)}
-              className={inputClass} aria-label="Start time" />
+          <div className="mt-3 flex gap-2 text-left">
+            <div className="min-w-0 flex-1"><DateTimeField label="Start time" value={startValue} onChange={setStartValue} /></div>
             <button type="button" disabled={busy} onClick={() => void saveStart()}
-              className="rounded-xl bg-slate-700 px-4 font-medium">Save</button>
+              className="rounded bg-stone px-4 font-medium">Save</button>
           </div>
         )}
         <button type="button" disabled={busy}
           onClick={() => void run(() => patchSession(s.id, paused ? resumePatch(s, new Date()) : pausePatch(new Date())))}
-          className={`mt-5 w-full rounded-xl py-3 font-semibold disabled:opacity-60 ${
-            paused ? 'bg-emerald-500 text-slate-950' : 'border border-slate-700 text-slate-200 active:bg-slate-800'}`}>
+          className={`mt-5 w-full rounded py-3 font-semibold disabled:opacity-60 ${
+            paused ? 'bg-ink text-surface' : 'border border-line text-ink active:bg-stone'}`}>
           {paused ? 'Resume' : 'Take a break'}
         </button>
       </section>
 
-      <section className="rounded-2xl bg-slate-900 p-4">
+      <section className="rounded-xl border border-line bg-surface p-4">
         <div className="flex items-baseline justify-between">
-          <span className="text-sm text-slate-400">Total buy-in</span>
+          <span className="text-sm text-muted">Total buy-in</span>
           <span className="text-2xl font-semibold tabular-nums">{formatMoney(s.buy_in ?? 0, s.currency)}</span>
         </div>
         <div className="mt-3 flex gap-2">
           <input inputMode="decimal" placeholder="Rebuy amount" value={rebuy}
             onChange={(e) => setRebuy(e.target.value)} className={inputClass} aria-label="Rebuy amount" />
           <button type="button" disabled={busy} onClick={() => void addRebuy()}
-            className="shrink-0 rounded-xl bg-slate-700 px-4 font-medium disabled:opacity-60">+ Rebuy</button>
+            className="shrink-0 rounded bg-stone px-4 font-medium disabled:opacity-60">+ Rebuy</button>
         </div>
       </section>
 
@@ -162,30 +164,29 @@ function Running({ s }: { s: Session }) {
           className={inputClass} />
       </Field>
 
-      <section className="space-y-4 rounded-2xl border border-slate-800 p-4">
+      <section className="space-y-4 rounded-xl border border-line p-4">
         <h2 className="font-semibold">End session</h2>
         <Field label="Cash-out">
           <input inputMode="decimal" placeholder={`${currencySymbol(s.currency)}0`} value={cashOut}
             onChange={(e) => setCashOut(e.target.value)} className={inputClass} aria-label="Cash-out" />
         </Field>
-        <Field label="Ended at" hint="Leave blank for now">
-          <input type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)}
-            className={inputClass} aria-label="End time" />
+        <Field label="Ended at">
+          <DateTimeField label="End time" value={endAt} onChange={setEndAt} placeholder="Now" allowClear />
         </Field>
         <p className="text-right text-lg font-semibold">
-          <span className="mr-2 text-sm font-normal text-slate-400">Net</span>
+          <span className="mr-2 text-sm font-normal text-muted">Net</span>
           <span className={netClass(previewNet)}>{previewNet === null ? '—' : formatNet(previewNet, s.currency)}</span>
         </p>
         <button type="button" disabled={busy} onClick={() => void end()}
-          className="w-full rounded-xl bg-emerald-500 py-3.5 text-lg font-semibold text-slate-950 disabled:opacity-60">
+          className="w-full rounded bg-accent py-3.5 text-lg font-semibold text-surface disabled:opacity-60">
           End &amp; save
         </button>
       </section>
 
-      {error && <p className="text-center text-sm text-red-400">{error}</p>}
+      {error && <p className="text-center text-sm text-loss">{error}</p>}
 
       <button type="button" disabled={busy} onClick={() => void discard()}
-        className="w-full py-2 text-sm text-slate-500">
+        className="w-full py-2 text-sm text-muted">
         Discard session
       </button>
     </div>

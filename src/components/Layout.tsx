@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import LiveBanner from './LiveBanner'
 
 type Tab = { to: string; label: string; icon: string; primary?: boolean }
@@ -13,7 +13,7 @@ const tabs: Tab[] = [
 
 function Icon({ d, className }: { d: string; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}
       strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       <path d={d} />
     </svg>
@@ -21,14 +21,18 @@ function Icon({ d, className }: { d: string; className?: string }) {
 }
 
 export default function Layout() {
+  const { pathname } = useLocation()
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col">
-      <main className="flex-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
+      <main className="flex-1 px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-28">
         <LiveBanner />
-        <Outlet />
+        {/* Re-keyed per route so each screen eases in. */}
+        <div key={pathname} className="animate-page">
+          <Outlet />
+        </div>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/95 backdrop-blur
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas
                       pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-3xl items-end justify-around">
           {tabs.map((t) => (
@@ -38,12 +42,12 @@ export default function Layout() {
                 end={t.to === '/'}
                 className={({ isActive }) =>
                   `flex flex-col items-center gap-1 py-2 text-[11px] font-medium ${
-                    isActive ? 'text-emerald-400' : 'text-slate-400'
+                    isActive ? 'text-ink' : 'text-muted'
                   }`
                 }
               >
                 {t.primary ? (
-                  <span className="-mt-6 grid size-14 place-items-center rounded-full bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30">
+                  <span className="-mt-5 grid size-13 place-items-center rounded-md bg-accent text-surface">
                     <Icon d={t.icon} className="size-7" />
                   </span>
                 ) : (

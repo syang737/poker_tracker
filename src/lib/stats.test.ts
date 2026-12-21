@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  applyFilters, breakdown, cumulative, currenciesUsed, DEFAULT_FILTERS, extremes, kpis, maxDrawdown, monthly, rangeBounds,
+  applyFilters, breakdown, filterChoices, cumulative, currenciesUsed, DEFAULT_FILTERS, extremes, kpis, maxDrawdown, monthly, rangeBounds,
   rankings, streaks, topMonths, topSessions,
   type Filters,
 } from './stats'
@@ -160,5 +160,19 @@ describe('streaks', () => {
   it('orders same-day sessions by start time', () => {
     const r = streaks([s('2026-01-01', -1, { start_at: '2026-01-01T20:00:00Z' }), s('2026-01-01', 5, { start_at: '2026-01-01T10:00:00Z' })])
     expect(r.current).toMatchObject({ sign: -1, length: 1 })
+  })
+})
+
+describe('filterChoices', () => {
+  it('orders each list by absolute net', () => {
+    const venues = [{ id: 'a', name: 'Aria' }, { id: 'b', name: 'Bellagio' }, { id: 'c', name: 'Cosmo' }] as Venue[]
+    const c = filterChoices([
+      s('2026-01-01', 100, { venue_id: 'a', stakes: '1/2' }),
+      s('2026-01-02', -500, { venue_id: 'b', stakes: '2/5', tags: ['trip'] }),
+      s('2026-01-03', 300, { venue_id: 'c', stakes: '1/2' }),
+    ], venues)
+    expect(c.venues.map((x) => [x.label, x.net])).toEqual([['Bellagio', -500], ['Cosmo', 300], ['Aria', 100]])
+    expect(c.stakes.map((x) => x.value)).toEqual(['2/5', '1/2'])
+    expect(c.tags).toEqual([{ value: 'trip', label: '#trip', net: -500 }])
   })
 })

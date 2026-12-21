@@ -249,14 +249,32 @@ export function breakdown(rows: Session[], dim: Dimension, venues: Venue[]): Bre
     .sort((a, b) => b.net - a.net || a.label.localeCompare(b.label))
 }
 
-/** Filter choices that exist within the given sessions. */
+export interface Choice {
+  value: string
+  label: string
+  net: number
+}
+
+/** Sum net per key, then order by absolute net (biggest swings first), ties by label. */
+function byAbsNet(entries: Iterable<[string, string, number]>): Choice[] {
+  const m = new Map<string, Choice>()
+  for (const [value, label, net] of entries) {
+    const c = m.get(value) ?? { value, label, net: 0 }
+    c.net = round2(c.net + net)
+    m.set(value, c)
+  }
+  return [...m.values()].sort((a, b) => Math.abs(b.net) - Math.abs(a.net) || a.label.localeCompare(b.label))
+}
+
+/** Filter choices that exist within the given sessions, biggest |net| first. */
 export function filterChoices(sessions: Session[], venues: Venue[]) {
-  const used = new Set(sessions.map((s) => s.venue_id))
+  const name = new Map(venues.map((v) => [v.id, v.name]))
+  const n = (s: Session) => s.net ?? 0
   return {
-    venues: venues.filter((v) => used.has(v.id)).sort((a, b) => a.name.localeCompare(b.name)),
-    games: [...new Set(sessions.map((s) => gameBucket(s.games)))].sort(),
-    stakes: [...new Set(sessions.map((s) => s.stakes).filter((x): x is string => !!x))].sort(),
-    tags: [...new Set(sessions.flatMap((s) => s.tags))].sort(),
+    venues: byAbsNet(sessions.map((s) => [s.venue_id, name.get(s.venue_id) ?? 'Unknown venue', n(s)])),
+    games: byAbsNet(sessions.map((s) => { const g = gameBucket(s.games); return [g, g, n(s)] })),
+    stakes: byAbsNet(sessions.filter((s) => s.stakes).map((s) => [s.stakes!, s.stakes!, n(s)])),
+    tags: byAbsNet(sessions.flatMap((s) => s.tags.map((t): [string, string, number] => [t, `#${t}`, n(s)]))),
   }
 }
 

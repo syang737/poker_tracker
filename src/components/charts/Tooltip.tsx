@@ -6,7 +6,7 @@ export default function Tooltip({ x, width, children }: { x: number; width: numb
   return (
     <div
       role="status"
-      className="pointer-events-none absolute top-0 z-10 rounded-lg border border-white/10 bg-slate-800 px-2.5 py-1.5 text-xs whitespace-nowrap shadow-lg"
+      className="pointer-events-none absolute top-0 z-10 rounded border border-line bg-surface px-2.5 py-1.5 text-xs whitespace-nowrap"
       style={right ? { right: width - x + 8 } : { left: x + 8 }}
     >
       {children}

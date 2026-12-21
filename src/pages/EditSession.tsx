@@ -14,8 +14,8 @@ function EditSessionForm({ id }: { id: string }) {
 
   if (!session)
     return (
-      <p className="py-16 text-center text-slate-400">
-        Session not found. <Link to="/sessions" className="text-emerald-400">Back to sessions</Link>
+      <p className="py-16 text-center text-muted">
+        Session not found. <Link to="/sessions" className="text-sage">Back to sessions</Link>
       </p>
     )
 
@@ -50,7 +50,7 @@ function EditSessionForm({ id }: { id: string }) {
         }}
       />
       <button type="button" onClick={() => void onDelete()}
-        className="mt-4 w-full rounded-xl border border-slate-800 py-3 font-medium text-red-400 active:bg-slate-900">
+        className="mt-4 w-full rounded border border-line py-3 font-medium text-loss active:bg-stone">
         Delete session
       </button>
     </>
@@ -62,7 +62,7 @@ export default function EditSession() {
   const navigate = useNavigate()
   return (
     <>
-      <button onClick={() => navigate(-1)} className="mb-2 text-sm text-emerald-400">‹ Back</button>
+      <button onClick={() => navigate(-1)} className="mb-2 text-sm text-sage">‹ Back</button>
       <PageHeader title="Edit session" />
       <DataGate>
         <EditSessionForm id={id!} />

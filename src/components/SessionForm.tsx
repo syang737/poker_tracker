@@ -1,7 +1,9 @@
+import { DateField } from './DatePicker'
+import Picker from './Picker'
 import { useMemo, useState, type FormEvent } from 'react'
 import { friendlyError } from '../lib/errors'
 import { useData } from '../lib/data-context'
-import { currencySymbol, formatNet, formatStakes, SUPPORTED_CURRENCIES } from '../lib/format'
+import { currencySymbol, formatNet, formatStakes, currencyOptions } from '../lib/format'
 import { MIXED, toggleGame } from '../lib/games'
 import { customGames, recentStakes, recentTags, venuesByRecency } from '../lib/sessions'
 import type { StartValues } from '../lib/live'
@@ -113,7 +115,7 @@ export default function SessionForm({
     <form onSubmit={submit} className="space-y-6" noValidate>
       {full && (
         <Field label="Date" error={errors.date}>
-          <input type="date" value={v.date} onChange={(e) => set('date', e.target.value)} className={inputClass} />
+          <DateField label="Date" value={v.date} onChange={(d) => set('date', d)} />
         </Field>
       )}
 
@@ -140,9 +142,9 @@ export default function SessionForm({
               className={inputClass}
             />
             <button type="button" onClick={() => void addVenue()}
-              className="rounded-xl bg-slate-700 px-4 font-medium">Add</button>
+              className="rounded bg-stone px-4 font-medium">Add</button>
             <button type="button" onClick={() => setNewVenue(null)}
-              className="px-2 text-slate-400">✕</button>
+              className="px-2 text-muted">✕</button>
           </div>
         )}
       </Field>
@@ -161,17 +163,8 @@ export default function SessionForm({
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">Currency</span>
-        <select
-          aria-label="Currency"
-          value={v.currency}
-          onChange={(e) => set('currency', e.target.value)}
-          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm"
-        >
-          {(SUPPORTED_CURRENCIES.includes(v.currency) ? SUPPORTED_CURRENCIES : [v.currency, ...SUPPORTED_CURRENCIES]).map((c) => (
-            <option key={c} value={c}>{c} ({currencySymbol(c)})</option>
-          ))}
-        </select>
+        <span className="text-xs font-semibold tracking-wide text-muted uppercase">Currency</span>
+        <Picker label="Currency" variant="compact" value={v.currency} options={currencyOptions(v.currency)} onChange={(c) => set('currency', c)} />
       </div>
 
       <Field label="Game" error={errors.games} hint={v.format === 'table_game' ? undefined : 'Pick several for a mixed game'}>
@@ -183,7 +176,7 @@ export default function SessionForm({
           ))}
         </div>
         {v.games.length > 1 && (
-          <p className="text-sm text-emerald-300/80">Mixed game: {v.games.join(' + ')}</p>
+          <p className="text-sm text-sage">Mixed game: {v.games.join(' + ')}</p>
         )}
       </Field>
 
@@ -199,7 +192,7 @@ export default function SessionForm({
             </div>
           )}
           <div className="relative">
-            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">{currencySymbol(v.currency)}</span>
+            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted">{currencySymbol(v.currency)}</span>
             <input
               value={v.stakes}
               inputMode={v.format === 'tournament' ? 'decimal' : 'text'}
@@ -251,9 +244,9 @@ export default function SessionForm({
               className={`${inputClass} flex-1`} />
           </div>
         )}
-        {errors.netAmount && <p className="text-sm text-red-400">{errors.netAmount}</p>}
+        {errors.netAmount && <p className="text-sm text-loss">{errors.netAmount}</p>}
         <p className="text-right text-lg font-semibold">
-          <span className="mr-2 text-sm font-normal text-slate-400">Net</span>
+          <span className="mr-2 text-sm font-normal text-muted">Net</span>
           <span className={netClass(net)}>{net === null ? '—' : formatNet(net, v.currency)}</span>
         </p>
       </Field>
@@ -289,9 +282,9 @@ export default function SessionForm({
       </Field>
       </>)}
 
-      {saveError && <p className="text-sm text-red-400">{saveError}</p>}
+      {saveError && <p className="text-sm text-loss">{saveError}</p>}
       <button type="submit" disabled={saving}
-        className="w-full rounded-xl bg-emerald-500 py-3.5 text-lg font-semibold text-slate-950 disabled:opacity-60">
+        className="w-full rounded bg-accent py-3.5 text-lg font-semibold text-surface disabled:opacity-60">
         {saving ? 'Saving…' : submitLabel}
       </button>
     </form>

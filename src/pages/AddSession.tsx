@@ -13,13 +13,13 @@ function AddSessionForm() {
     <>
     {!active && (
       <Link to="/live"
-        className="mb-6 flex items-center gap-4 rounded-2xl border border-emerald-800 bg-emerald-950/50 p-4 active:bg-emerald-900/50">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-emerald-500 text-lg text-slate-950">▶</span>
+        className="mb-6 flex items-center gap-4 rounded-xl border border-line bg-surface p-4 active:bg-stone">
+        <span className="grid size-11 shrink-0 place-items-center rounded-md bg-accent text-lg text-surface">▶</span>
         <span className="flex-1">
           <span className="block font-semibold">Start a live session</span>
-          <span className="block text-sm text-slate-400">Track time as you play</span>
+          <span className="block text-sm text-muted">Track time as you play</span>
         </span>
-        <span className="text-emerald-400">›</span>
+        <span className="text-muted">›</span>
       </Link>
     )}
     <h2 className="mb-4 text-lg font-semibold">Or log a past session</h2>
@@ -27,8 +27,8 @@ function AddSessionForm() {
       initial={defaultsFromLast(lastRealSession(sessions), venues)}
       submitLabel="Save session"
       onSubmit={async (input) => {
-        await saveSession(input)
-        navigate('/sessions')
+        const saved = await saveSession(input)
+        navigate('/sessions', { state: { highlight: saved.id } })
       }}
     />
     </>

@@ -4,7 +4,8 @@ import PageHeader from '../components/PageHeader'
 import { useAuth } from '../lib/auth-context'
 import { useData } from '../lib/data-context'
 import { friendlyError } from '../lib/errors'
-import { currencySymbol, plural, SUPPORTED_CURRENCIES } from '../lib/format'
+import { currencyOptions, plural } from '../lib/format'
+import Picker from '../components/Picker'
 import { supabase } from '../lib/supabase'
 import { useState } from 'react'
 
@@ -13,22 +14,22 @@ function Row({ to, title, subtitle, detail, children }: { to?: string; title: st
     <>
       <span className="flex-1">
         <span className="block font-medium">{title}</span>
-        {subtitle && <span className="block text-xs text-slate-500">{subtitle}</span>}
+        {subtitle && <span className="block text-xs text-muted">{subtitle}</span>}
       </span>
-      {detail && <span className="text-sm text-slate-400">{detail}</span>}
+      {detail && <span className="text-sm text-muted">{detail}</span>}
       {children}
-      {to && <span className="text-slate-500">›</span>}
+      {to && <span className="text-muted">›</span>}
     </>
   )
   const cls = 'flex min-h-14 items-center gap-3 px-4 py-3'
-  return to ? <Link to={to} className={`${cls} active:bg-slate-800`}>{inner}</Link> : <div className={cls}>{inner}</div>
+  return to ? <Link to={to} className={`${cls} active:bg-stone`}>{inner}</Link> : <div className={cls}>{inner}</div>
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-2 px-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">{title}</h2>
-      <div className="divide-y divide-slate-800 rounded-2xl bg-slate-900">{children}</div>
+      <h2 className="mb-2 px-1 text-xs font-semibold tracking-wide text-muted uppercase">{title}</h2>
+      <div className="divide-y divide-line rounded-xl border border-line bg-surface">{children}</div>
     </section>
   )
 }
@@ -36,19 +37,13 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 function CurrencySelect() {
   const { settings, updateSettings, loading } = useData()
   const [error, setError] = useState('')
-  const options = SUPPORTED_CURRENCIES.includes(settings.currency) ? SUPPORTED_CURRENCIES : [settings.currency, ...SUPPORTED_CURRENCIES]
   return (
     <>
-      <select
-        aria-label="Currency"
-        disabled={loading}
-        value={settings.currency}
-        onChange={(e) => updateSettings({ currency: e.target.value }).catch((err) => setError(friendlyError(err)))}
-        className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm"
-      >
-        {options.map((c) => <option key={c} value={c}>{c} ({currencySymbol(c)})</option>)}
-      </select>
-      {error && <p className="w-full text-sm text-red-400">{error}</p>}
+      {!loading && (
+        <Picker label="Default currency" variant="compact" value={settings.currency} options={currencyOptions(settings.currency)}
+          onChange={(currency) => updateSettings({ currency }).catch((err) => setError(friendlyError(err)))} />
+      )}
+      {error && <p className="w-full text-sm text-loss">{error}</p>}
     </>
   )
 }
@@ -70,7 +65,7 @@ export default function Settings() {
       <Group title="Account">
         <Row title="Email" detail={session?.user.email ?? ''} />
         <button onClick={() => supabase?.auth.signOut()}
-          className="flex min-h-14 w-full items-center px-4 font-medium text-red-400 active:bg-slate-800">
+          className="flex min-h-14 w-full items-center px-4 font-medium text-loss active:bg-stone">
           Sign out
         </button>
       </Group>

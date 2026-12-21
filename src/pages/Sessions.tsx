@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import DataGate from '../components/DataGate'
 import PageHeader from '../components/PageHeader'
 import { inputClass, netClass } from '../components/styles'
@@ -10,7 +10,7 @@ import { dayLabel, groupByMonth, matchesSearch } from '../lib/sessions'
 import { durationMinutes } from '../lib/sessionForm'
 import type { Session } from '../lib/types'
 
-function SessionRow({ s, venueName }: { s: Session; venueName: string }) {
+function SessionRow({ s, venueName, highlight }: { s: Session; venueName: string; highlight?: boolean }) {
   const minutes = durationMinutes(s)
   const meta = [
     s.format === 'table_game' ? s.games.join(', ') : [formatStakes(s.stakes, s.currency), gameLabel(s.games)].filter(Boolean).join(' '),
@@ -20,14 +20,14 @@ function SessionRow({ s, venueName }: { s: Session; venueName: string }) {
   ].filter(Boolean)
 
   return (
-    <Link to={`/sessions/${s.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-slate-800">
+    <Link to={`/sessions/${s.id}`} className={`flex items-center gap-3 px-4 py-3 active:bg-stone ${highlight ? 'animate-highlight' : ''}`}>
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{venueName}</p>
-        <p className="truncate text-sm text-slate-400">
+        <p className="truncate text-sm text-muted">
           {dayLabel(s.date)} · {meta.join(' · ')}
         </p>
         {(s.tags.length > 0 || s.notes) && (
-          <p className="truncate text-xs text-slate-500">
+          <p className="truncate text-xs text-muted">
             {s.tags.map((t) => `#${t}`).join(' ')} {s.notes}
           </p>
         )}
@@ -42,6 +42,7 @@ function SessionRow({ s, venueName }: { s: Session; venueName: string }) {
 function SessionList() {
   const { sessions, venues } = useData()
   const [query, setQuery] = useState('')
+  const highlight = (useLocation().state as { highlight?: string } | null)?.highlight
   const venueName = useMemo(() => new Map(venues.map((v) => [v.id, v.name])), [venues])
 
   const groups = useMemo(() => {
@@ -53,9 +54,9 @@ function SessionList() {
 
   if (sessions.length === 0)
     return (
-      <div className="py-16 text-center text-slate-400">
+      <div className="py-16 text-center text-muted">
         <p>No sessions yet.</p>
-        <Link to="/add" className="mt-3 inline-block text-emerald-400">Log your first one</Link>
+        <Link to="/add" className="mt-3 inline-block text-sage">Log your first one</Link>
       </div>
     )
 
@@ -68,20 +69,20 @@ function SessionList() {
         onChange={(e) => setQuery(e.target.value)}
         className={`${inputClass} mb-4`}
       />
-      {groups.length === 0 && <p className="py-8 text-center text-slate-500">No matches.</p>}
+      {groups.length === 0 && <p className="py-8 text-center text-muted">No matches.</p>}
       <div className="space-y-5">
         {groups.map((g) => (
           <section key={g.key}>
-            <header className="sticky top-0 z-10 flex items-baseline justify-between bg-slate-950/95 px-1 py-2 backdrop-blur">
+            <header className="sticky top-0 z-10 flex items-baseline justify-between bg-canvas px-1 py-2">
               <h2 className="font-semibold">{g.label}</h2>
-              <span className="text-sm text-slate-400">
+              <span className="text-sm text-muted">
                 {g.sessions.length} · <span className={netClass(totalsSign(g.totals))}>{formatTotals(g.totals)}</span>
               </span>
             </header>
-            <ul className="divide-y divide-slate-800 overflow-hidden rounded-2xl bg-slate-900">
+            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
               {g.sessions.map((s) => (
                 <li key={s.id}>
-                  <SessionRow s={s} venueName={venueName.get(s.venue_id) ?? 'Unknown venue'} />
+                  <SessionRow s={s} venueName={venueName.get(s.venue_id) ?? 'Unknown venue'} highlight={s.id === highlight} />
                 </li>
               ))}
             </ul>

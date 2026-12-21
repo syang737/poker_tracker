@@ -18,6 +18,12 @@ function fmt(code: string) {
 
 export const SUPPORTED_CURRENCIES = ['USD', 'CAD', 'EUR', 'GBP', 'AUD', 'CNY', 'HKD', 'JPY', 'KRW', 'SGD', 'MXN', 'INR']
 
+/** Picker options for currencies, keeping an unsupported current code selectable. */
+export function currencyOptions(current?: string, codes = SUPPORTED_CURRENCIES): { value: string; label: string }[] {
+  const list = current && !codes.includes(current) ? [current, ...codes] : codes
+  return list.map((c) => ({ value: c, label: `${c} (${currencySymbol(c)})` }))
+}
+
 export function setDefaultCurrency(code: string): void {
   try {
     fmt(code)

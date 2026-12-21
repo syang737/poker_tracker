@@ -89,8 +89,8 @@ export default function MonthlyChart({ months, currency }: { months: MonthPoint[
       )}
       {a && active != null && (
         <Tooltip x={cx(active)} width={width}>
-          <p className="text-sm font-semibold text-slate-100 tabular-nums">{formatNet(a.net, currency)}</p>
-          <p className="text-slate-400">{monthShort(a.key)} · {monthCount(a)}</p>
+          <p className="text-sm font-semibold text-ink tabular-nums">{formatNet(a.net, currency)}</p>
+          <p className="text-muted">{monthShort(a.key)} · {monthCount(a)}</p>
         </Tooltip>
       )}
     </div>

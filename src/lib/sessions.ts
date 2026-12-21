@@ -41,7 +41,7 @@ export function recentStakes(sessions: Session[], format: Format, currency?: str
 }
 
 export function recentTags(sessions: Session[], limit = 12): string[] {
-  return distinctRecent(sessions.flatMap((s) => s.tags), limit)
+  return distinctRecent(sessions.flatMap((s) => s.tags).filter((t) => t !== SUMMARY_TAG), limit)
 }
 
 export function customGames(sessions: Session[], known: string[]): string[] {

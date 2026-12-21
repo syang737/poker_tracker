@@ -37,9 +37,9 @@ export default function BreakdownList({ rows, currency }: { rows: BreakdownRow[]
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{r.label}</span>
                 <span className={`shrink-0 text-sm font-semibold tabular-nums ${netClass(r.net)}`}>{formatNet(r.net, currency)}</span>
               </div>
-              <p className="truncate text-xs text-slate-500">{meta.join(' · ')}</p>
+              <p className="truncate text-xs text-muted">{meta.join(' · ')}</p>
               <div className="relative mt-1.5 h-2" aria-hidden>
-                {lo < 0 && <div className="absolute inset-y-[-2px] w-px bg-slate-600" style={{ left: `${zero}%` }} />}
+                {lo < 0 && <div className="absolute inset-y-[-2px] w-px bg-axis" style={{ left: `${zero}%` }} />}
                 {w > 0 && (
                   <div
                     className="absolute inset-y-0"
@@ -57,7 +57,7 @@ export default function BreakdownList({ rows, currency }: { rows: BreakdownRow[]
         })}
       </ul>
       {rows.length > SHOW && (
-        <button type="button" onClick={() => setAll(!all)} className="mt-3 text-sm font-medium text-slate-400 active:text-slate-200">
+        <button type="button" onClick={() => setAll(!all)} className="mt-3 text-sm font-medium text-muted active:text-ink">
           {all ? 'Show fewer' : `Show all ${rows.length}`}
         </button>
       )}

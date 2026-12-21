@@ -6,10 +6,10 @@ export function Chip({ selected, onClick, children }: { selected?: boolean; onCl
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
+      className={`shrink-0 rounded border px-3.5 py-2 text-sm font-medium ${
         selected
-          ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
-          : 'border-slate-700 bg-slate-900 text-slate-300 active:bg-slate-800'
+          ? 'border-ink bg-ink text-surface'
+          : 'border-line bg-surface text-ink active:bg-stone'
       }`}
     >
       {children}
@@ -25,15 +25,15 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void
 }) {
   return (
-    <div className="flex rounded-xl bg-slate-900 p-1">
+    <div className="flex rounded-md bg-stone p-1">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
-          className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
-            value === o.value ? 'bg-slate-700 text-white shadow' : 'text-slate-400'
+          className={`flex-1 rounded py-2 text-sm font-medium ${
+            value === o.value ? 'bg-surface text-ink ring-1 ring-line' : 'text-muted'
           }`}
         >
           {o.label}
@@ -47,11 +47,11 @@ export function Field({ label, error, hint, children }: { label: string; error?:
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between">
-        <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{label}</span>
-        {hint && <span className="text-xs text-slate-500">{hint}</span>}
+        <span className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</span>
+        {hint && <span className="text-xs text-muted">{hint}</span>}
       </div>
       {children}
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-sm text-loss">{error}</p>}
     </div>
   )
 }

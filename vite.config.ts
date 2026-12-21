@@ -11,11 +11,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Poker Tracker',
+        name: 'poker.potpourri.lol',
         short_name: 'Poker',
         description: 'Log poker sessions and analyze results',
-        theme_color: '#0b1220',
-        background_color: '#0b1220',
+        theme_color: '#f4f1ea',
+        background_color: '#f4f1ea',
         display: 'standalone',
         start_url: '/',
         icons: [

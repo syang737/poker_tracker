@@ -1,17 +1,18 @@
 import { plural } from '../../lib/format'
 import type { MonthPoint } from '../../lib/stats'
 
-// Chart tokens for the dark card surface (slate-900). Win/loss colors were checked
-// with the dataviz palette validator against #0f172a (CVD ΔE 20.7, contrast ≥ 3:1).
+// Chart tokens for the washi card surface. Win/loss marks were checked with the dataviz
+// palette validator against #faf8f5 (all checks pass; CVD ΔE 9.5). The sage mark is a
+// step more saturated than the text sage, which reads gray as a fill.
 export const C = {
-  surface: '#0f172a',
-  win: '#338ced',
-  loss: '#eb6263',
-  line: '#338ced',
-  grid: '#1e293b', // slate-800 hairline
-  axis: '#475569', // slate-600 baseline / zero line
-  ink2: '#94a3b8', // slate-400: ticks, secondary labels
-  ink: '#e2e8f0',
+  surface: '#faf8f5',
+  win: '#2a8058',
+  loss: '#d9381e',
+  line: '#1c1b19', // the running total is drawn in sumi ink
+  grid: '#eae5dc', // hairline, one step off the surface
+  axis: '#b9b2a5', // baseline / zero line
+  ink2: '#78736a', // ticks, secondary labels
+  ink: '#1c1b19',
 }
 
 export const signColor = (v: number) => (v >= 0 ? C.win : C.loss)

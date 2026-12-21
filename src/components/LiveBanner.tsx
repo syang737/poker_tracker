@@ -13,13 +13,13 @@ export default function LiveBanner() {
   const venue = venues.find((v) => v.id === active.venue_id)?.name ?? 'Live session'
   return (
     <Link to="/live"
-      className="mb-4 flex items-center gap-3 rounded-2xl border border-emerald-800 bg-emerald-950/60 px-4 py-3 active:bg-emerald-900/60">
-      <span className={`size-2.5 shrink-0 rounded-full ${active.paused_at ? 'bg-amber-400' : 'animate-pulse bg-emerald-400'}`} />
+      className="mb-4 flex items-center gap-3 rounded border border-l-2 border-line border-l-accent bg-surface px-4 py-3 active:bg-stone">
+      <span className={`size-2.5 shrink-0 rounded-full ${active.paused_at ? 'bg-muted' : 'bg-accent'}`} />
       <span className="min-w-0 flex-1 truncate text-sm font-medium">
         {active.paused_at ? 'On break' : 'Live'} · {venue}{active.stakes ? ` ${formatStakes(active.stakes, active.currency)}` : ''}
       </span>
-      <span className="font-mono text-sm tabular-nums text-emerald-300">{formatClock(playedSeconds(active, now))}</span>
-      <span className="text-emerald-400">›</span>
+      <span className="text-sm font-medium text-ink">{formatClock(playedSeconds(active, now))}</span>
+      <span className="text-muted">›</span>
     </Link>
   )
 }

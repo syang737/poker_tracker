@@ -10,14 +10,14 @@ export default function DataGate({ children }: { children: ReactNode }) {
     await refresh()
     setRetrying(false)
   }
-  if (loading) return <p className="py-16 text-center text-slate-500">Loading…</p>
+  if (loading) return <p className="py-16 text-center text-muted">Loading…</p>
   if (error)
     return (
-      <div className="mx-auto max-w-sm rounded-2xl border border-red-900/60 bg-red-950/30 p-5 text-center">
-        <p className="font-semibold text-red-300">Couldn't load your data</p>
-        <p className="mt-2 text-sm break-words text-slate-300">{error}</p>
+      <div className="mx-auto max-w-sm rounded-xl border border-loss/30 bg-loss/5 p-5 text-center">
+        <p className="font-semibold text-loss">Couldn't load your data</p>
+        <p className="mt-2 text-sm break-words text-ink">{error}</p>
         <button onClick={() => void retry()} disabled={retrying}
-          className="mt-4 rounded-xl border border-slate-700 px-5 py-2 font-medium active:bg-slate-800 disabled:opacity-60">
+          className="mt-4 rounded border border-line px-5 py-2 font-medium active:bg-stone disabled:opacity-60">
           {retrying ? 'Retrying…' : 'Retry'}
         </button>
       </div>

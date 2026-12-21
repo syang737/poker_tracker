@@ -7,14 +7,15 @@ import MonthTable from '../components/charts/MonthTable'
 import DataGate from '../components/DataGate'
 import PageHeader from '../components/PageHeader'
 import { Card, Select, Tile, ViewToggle } from '../components/cards'
-import { caret, chipSelect, netClass } from '../components/styles'
+import Picker from '../components/Picker'
+import { netClass } from '../components/styles'
 import { Segmented } from '../components/ui'
 import { useData } from '../lib/data-context'
-import { currencySymbol, formatDuration, formatNet, plural } from '../lib/format'
+import { currencyOptions, formatDuration, formatNet, plural } from '../lib/format'
 import { todayLocal } from '../lib/parse'
 import {
   applyFilters, breakdown, cumulative, currenciesUsed, DEFAULT_FILTERS, filterChoices, kpis, maxDrawdown, monthly,
-  rangeOptions, type Dimension, type Filters, type FormatFilter, type OnlineFilter,
+  rangeOptions, type Choice, type Dimension, type Filters, type FormatFilter, type OnlineFilter,
 } from '../lib/stats'
 import { FORMAT_LABELS } from '../lib/types'
 
@@ -52,8 +53,11 @@ function DashboardBody() {
 
   const today = todayLocal()
   const ranges = useMemo(() => rangeOptions(sessions), [sessions])
-  const inCurrency = useMemo(() => sessions.filter((s) => s.status === 'completed' && s.currency === f.currency), [sessions, f.currency])
-  const choices = useMemo(() => filterChoices(inCurrency, venues), [inCurrency, venues])
+  // Choices (and their nets) follow currency, format and live/online, but not the date range,
+  // so a picked venue doesn't vanish when the range changes.
+  const choices = useMemo(() => filterChoices(
+    applyFilters(sessions, { ...f, range: 'all', venueId: '', game: '', stakes: '', tag: '' }, today), venues,
+  ), [sessions, f, today, venues])
   const rows = useMemo(() => applyFilters(sessions, f, today), [sessions, f, today])
   const k = useMemo(() => kpis(rows), [rows])
   const cum = useMemo(() => cumulative(rows), [rows])
@@ -64,13 +68,18 @@ function DashboardBody() {
   const rangeLabel = ranges.find((r) => r.value === f.range)?.label ?? 'All time'
   const reset = () => setStored({ range: f.range, currency: stored.currency })
   const money = (v: number | null) => (v == null ? '—' : formatNet(v, f.currency))
+  // Filter choices, biggest swings first, each with its net in the current currency.
+  const withAny = (list: Choice[]) => [
+    { value: '', label: 'Any' },
+    ...list.map((c) => ({ value: c.value, label: c.label, detail: <span className={netClass(c.net)}>{formatNet(c.net, f.currency)}</span> })),
+  ]
 
   if (sessions.every((s) => s.status !== 'completed')) {
     return (
-      <div className="rounded-2xl bg-slate-900 p-6 text-center">
+      <div className="rounded-xl border border-line bg-surface p-6 text-center">
         <p className="font-semibold">No sessions yet</p>
-        <p className="mt-1 text-sm text-slate-400">Your stats show up here once you log a session.</p>
-        <Link to="/add" className="mt-4 inline-block rounded-xl bg-emerald-600 px-5 py-2.5 font-semibold text-white">Add a session</Link>
+        <p className="mt-1 text-sm text-muted">Your stats show up here once you log a session.</p>
+        <Link to="/add" className="mt-4 inline-block rounded bg-ink px-5 py-2.5 font-semibold text-surface">Add a session</Link>
       </div>
     )
   }
@@ -78,61 +87,42 @@ function DashboardBody() {
   return (
     <div className="space-y-4">
       {/* One filter row scopes everything below it. */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        <select aria-label="Date range" value={f.range} onChange={(e) => set({ range: e.target.value as Filters['range'] })} className={chipSelect} style={caret}>
-          {ranges.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-        </select>
+      <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
+        <Picker label="Date range" variant="chip" value={f.range} options={ranges} onChange={(range) => set({ range })} />
         {currencies.length > 1 && (
-          <select aria-label="Currency" value={f.currency} onChange={(e) => set({ currency: e.target.value, venueId: '', stakes: '' })} className={chipSelect} style={caret}>
-            {currencies.map((c) => <option key={c} value={c}>{c} ({currencySymbol(c)})</option>)}
-          </select>
+          <Picker label="Currency" variant="chip" value={f.currency} options={currencyOptions(undefined, currencies)}
+            onChange={(currency) => set({ currency, venueId: '', stakes: '' })} />
         )}
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-          className={`shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium ${extra ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300' : 'border-slate-700 bg-slate-900 text-slate-200'}`}>
+          className={`shrink-0 rounded border px-3.5 py-2 text-sm font-medium ${extra ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-ink'}`}>
           Filters{extra ? ` · ${extra}` : ''}
         </button>
       </div>
 
       {open && (
-        <div className="space-y-3 rounded-2xl bg-slate-900 p-4">
+        <div className="animate-fade space-y-3 rounded-xl border border-line bg-surface p-4">
           <Segmented<OnlineFilter> value={f.online} onChange={(online) => set({ online })}
             options={[{ value: 'all', label: 'All' }, { value: 'live', label: 'Live' }, { value: 'online', label: 'Online' }]} />
           <div className="grid grid-cols-2 gap-3">
-            <Select label="Format" value={f.format} onChange={(v) => set({ format: v as FormatFilter })}>
-              <option value="poker">All poker</option>
-              {(Object.keys(FORMAT_LABELS) as (keyof typeof FORMAT_LABELS)[]).map((x) => <option key={x} value={x}>{FORMAT_LABELS[x]}</option>)}
-            </Select>
-            <Select label="Venue" value={f.venueId} onChange={(venueId) => set({ venueId })}>
-              <option value="">Any</option>
-              {choices.venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </Select>
-            <Select label="Game" value={f.game} onChange={(game) => set({ game })}>
-              <option value="">Any</option>
-              {choices.games.map((g) => <option key={g} value={g}>{g}</option>)}
-            </Select>
-            <Select label="Stakes" value={f.stakes} onChange={(stakes) => set({ stakes })}>
-              <option value="">Any</option>
-              {choices.stakes.map((s) => <option key={s} value={s}>{s}</option>)}
-            </Select>
-            {choices.tags.length > 0 && (
-              <Select label="Tag" value={f.tag} onChange={(tag) => set({ tag })}>
-                <option value="">Any</option>
-                {choices.tags.map((t) => <option key={t} value={t}>#{t}</option>)}
-              </Select>
-            )}
+            <Select label="Format" value={f.format} onChange={(v) => set({ format: v as FormatFilter })}
+              options={[{ value: 'poker', label: 'All poker' }, ...(Object.keys(FORMAT_LABELS) as (keyof typeof FORMAT_LABELS)[]).map((x) => ({ value: x, label: FORMAT_LABELS[x] }))]} />
+            <Select label="Venue" value={f.venueId} onChange={(venueId) => set({ venueId })} options={withAny(choices.venues)} />
+            <Select label="Game" value={f.game} onChange={(game) => set({ game })} options={withAny(choices.games)} />
+            <Select label="Stakes" value={f.stakes} onChange={(stakes) => set({ stakes })} options={withAny(choices.stakes)} />
+            {choices.tags.length > 0 && <Select label="Tag" value={f.tag} onChange={(tag) => set({ tag })} options={withAny(choices.tags)} />}
           </div>
           {extra > 0 && (
-            <button type="button" onClick={reset} className="text-sm font-medium text-slate-400 active:text-slate-200">Reset filters</button>
+            <button type="button" onClick={reset} className="text-sm font-medium text-muted active:text-ink">Reset filters</button>
           )}
         </div>
       )}
 
       {rows.length === 0 ? (
-        <div className="rounded-2xl bg-slate-900 p-6 text-center">
+        <div className="rounded-xl border border-line bg-surface p-6 text-center">
           <p className="font-semibold">No sessions match</p>
-          <p className="mt-1 text-sm text-slate-400">{rangeLabel}{extra ? ` with ${plural(extra, 'filter')}` : ''}.</p>
+          <p className="mt-1 text-sm text-muted">{rangeLabel}{extra ? ` with ${plural(extra, 'filter')}` : ''}.</p>
           {(extra > 0 || f.range !== 'all') && (
-            <button type="button" onClick={() => setStored({ currency: stored.currency })} className="mt-4 rounded-xl border border-slate-700 px-5 py-2 font-medium active:bg-slate-800">
+            <button type="button" onClick={() => setStored({ currency: stored.currency })} className="mt-4 rounded border border-line px-5 py-2 font-medium active:bg-stone">
               Show all time
             </button>
           )}
@@ -140,9 +130,9 @@ function DashboardBody() {
       ) : (
         <>
           <section>
-            <p className="text-sm text-slate-400">Net · {rangeLabel}</p>
-            <p className={`text-5xl font-bold tracking-tight ${netClass(k.net)}`}>{formatNet(k.net, f.currency)}</p>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="text-sm text-muted">Net · {rangeLabel}</p>
+            <p className={`text-5xl font-semibold tracking-tight ${netClass(k.net)}`}>{formatNet(k.net, f.currency)}</p>
+            <p className="mt-1 text-sm text-muted">
               {plural(k.sessions, 'session')}
               {k.summaryRows > 0 && ` + ${plural(k.summaryRows, 'monthly total')}`}
             </p>
@@ -165,9 +155,9 @@ function DashboardBody() {
           <Card title="Net by month" subtitle={plural(months.length, 'month')} action={<ViewToggle table={tables.month} onChange={(month) => setTables((t) => ({ ...t, month }))} />}>
             {tables.month ? <MonthTable months={months} currency={f.currency} /> : <MonthlyChart months={months} currency={f.currency} />}
             {!tables.month && (
-              <div className="mt-2 flex gap-4 text-xs text-slate-400">
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#338ced]" />Up month</span>
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#eb6263]" />Down month</span>
+              <div className="mt-2 flex gap-4 text-xs text-muted">
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#2a8058]" />Up month</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#d9381e]" />Down month</span>
               </div>
             )}
           </Card>
