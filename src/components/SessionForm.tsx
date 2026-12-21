@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { friendlyError } from '../lib/errors'
 import { useData } from '../lib/data-context'
 import { formatNet } from '../lib/format'
 import { customGames, recentStakes, recentTags, venuesByRecency } from '../lib/sessions'
@@ -75,7 +76,7 @@ export default function SessionForm({
         const created = await createVenue(name, v.isOnline ? 'online_site' : 'casino', v.isOnline)
         set('venueId', created.id)
       } catch (e) {
-        setErrors((x) => ({ ...x, venueId: e instanceof Error ? e.message : String(e) }))
+        setErrors((x) => ({ ...x, venueId: friendlyError(e) }))
         return
       }
     }
@@ -101,7 +102,7 @@ export default function SessionForm({
     try {
       await onSubmit(result.input)
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : String(err))
+      setSaveError(friendlyError(err))
       setSaving(false)
     }
   }

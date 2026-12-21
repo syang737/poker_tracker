@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { friendlyError } from '../lib/errors'
 import DataGate from '../components/DataGate'
 import PageHeader from '../components/PageHeader'
 import { Segmented } from '../components/ui'
@@ -28,7 +29,7 @@ function VenueEditor({ venue, others, onDone }: { venue: Venue; others: Venue[];
       await fn()
       onDone()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(friendlyError(e))
       setBusy(false)
     }
   }
@@ -143,7 +144,7 @@ function StakesSection() {
       setEditing(null)
       setError('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(friendlyError(e))
     }
   }
 

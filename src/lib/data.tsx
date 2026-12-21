@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { friendlyError } from './errors'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { errorInfo, log } from './log'
 import { bigBlindOf } from './parse'
@@ -26,7 +27,7 @@ async function fetchAllSessions(db: SupabaseClient): Promise<Session[]> {
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) {
     log('error', 'db.error', errorInfo(res.error))
-    throw new Error(res.error.message)
+    throw res.error // keep the Supabase error object (with .code) for friendlyError
   }
   return res.data
 }
@@ -49,7 +50,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setError(null)
     } catch (e) {
       log('error', 'data.load_failed', errorInfo(e))
-      setError(e instanceof Error ? e.message : String(e))
+      setError(friendlyError(e))
     } finally {
       setLoading(false)
     }
