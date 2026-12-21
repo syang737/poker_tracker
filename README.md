@@ -72,6 +72,29 @@ How the sheet maps:
 | `npm test` | Vitest unit tests |
 | `cd scripts && python -m pytest` | Importer tests |
 
+## Logs and debugging
+
+The app is a static site, and auth and data requests go straight from the browser to Supabase. So:
+
+| What | Where to look |
+|---|---|
+| Login and sign-up failures, with the reason | **Supabase → Logs → Auth** |
+| Database and API errors | **Supabase → Logs → API / Postgres** |
+| App errors: crashes, failed loads, failed sign-ins as seen by the app | **Vercel → Project → Logs**, lines starting `[client]` |
+
+The client logger (`src/lib/log.ts`) sends events to a small Vercel Function (`api/log.ts`) in production builds only. It never sends passwords or tokens.
+
+### Fixing a forgotten or mistyped password
+
+In the Supabase SQL Editor:
+
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('NEW-PASSWORD', extensions.gen_salt('bf')),
+    email_confirmed_at = coalesce(email_confirmed_at, now())
+where email = 'you@example.com';
+```
+
 ## Security note
 
 The `anon` key is meant to be public and ships in the browser bundle. Your data is protected by the row-level security policies in the migration: every row is scoped to `auth.uid()`.

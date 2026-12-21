@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { errorInfo, log } from './log'
 import { bigBlindOf } from './parse'
 import { DataContext, type DataState, type VenuePatch } from './data-context'
 import { supabase } from './supabase'
@@ -23,7 +24,10 @@ async function fetchAllSessions(db: SupabaseClient): Promise<Session[]> {
 }
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
-  if (res.error) throw new Error(res.error.message)
+  if (res.error) {
+    log('error', 'db.error', errorInfo(res.error))
+    throw new Error(res.error.message)
+  }
   return res.data
 }
 
@@ -44,6 +48,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setSessions(s)
       setError(null)
     } catch (e) {
+      log('error', 'data.load_failed', errorInfo(e))
       setError(e instanceof Error ? e.message : String(e))
     } finally {
       setLoading(false)

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { inputClass } from '../components/styles'
+import { errorInfo, log } from '../lib/log'
 import { supabase } from '../lib/supabase'
 
 // Email + password auth. Works with iOS password autofill / Face ID inside a home-screen app.
@@ -39,7 +40,12 @@ export default function Login() {
     setBusy(true)
     if (mode === 'signin') {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-      if (error) setError(error.message)
+      if (error) {
+        setError(error.message)
+        log('warn', 'auth.signin_failed', { email: email.trim(), ...errorInfo(error) })
+      } else {
+        log('info', 'auth.signin', { email: email.trim() })
+      }
       // On success, onAuthStateChange in AuthProvider swaps in the app.
     } else {
       const { data, error } = await supabase.auth.signUp({
@@ -47,13 +53,18 @@ export default function Login() {
         password,
         options: { emailRedirectTo: window.location.origin },
       })
-      if (error) setError(error.message)
-      else if (!data.session) {
+      if (error) {
+        setError(error.message)
+        log('warn', 'auth.signup_failed', { email: email.trim(), ...errorInfo(error) })
+      } else if (!data.session) {
+        log('info', 'auth.signup_needs_confirmation', { email: email.trim() })
         // Email confirmation is required.
         setMode('signin')
         setPassword('')
         setConfirm('')
         setNotice(`Check ${email.trim()} for a confirmation link, then sign in here.`)
+      } else {
+        log('info', 'auth.signup', { email: email.trim() })
       }
     }
     setBusy(false)
