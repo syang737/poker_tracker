@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { formatDuration, formatNet, plural } from '../../lib/format'
 import type { BreakdownRow } from '../../lib/stats'
 import { netClass } from '../styles'
-import { signColor } from './theme'
+import { signVar } from './theme'
 
 const SHOW = 8
 
@@ -46,7 +46,7 @@ export default function BreakdownList({ rows, currency }: { rows: BreakdownRow[]
                     style={{
                       left: pos ? `${zero}%` : `${zero - w}%`,
                       width: `max(${w}%, 2px)`,
-                      background: signColor(r.net),
+                      background: signVar(r.net),
                       borderRadius: pos ? '0 4px 4px 0' : '4px 0 0 4px',
                     }}
                   />

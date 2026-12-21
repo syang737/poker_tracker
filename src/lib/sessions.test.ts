@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayLabel, groupByMonth, matchesSearch, recentStakes, venuesByRecency } from './sessions'
+import { dayLabel, groupByMonth, limitGroups, matchesSearch, recentStakes, venuesByRecency } from './sessions'
 import type { Session, Venue } from './types'
 
 const s = (date: string, net: number, extra: Partial<Session> = {}) =>
@@ -57,5 +57,13 @@ describe('lastRealSession', () => {
       s('2026-10-01', 1, { status: 'completed', venue_id: 'home' }),
     ]
     expect(lastRealSession(list)?.venue_id).toBe('home')
+  })
+})
+
+describe('limitGroups', () => {
+  it('cuts across months but keeps each month\'s full count', () => {
+    const g = groupByMonth([s('2026-11-30', 1), s('2026-11-02', 2), s('2026-10-31', 3), s('2026-09-01', 4)])
+    expect(limitGroups(g, 3).map((x) => [x.key, x.sessions.length, x.count])).toEqual([['2026-11', 2, 2], ['2026-10', 1, 1]])
+    expect(limitGroups(g, Infinity)).toHaveLength(3)
   })
 })

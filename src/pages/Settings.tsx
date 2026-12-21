@@ -6,6 +6,7 @@ import { useData } from '../lib/data-context'
 import { friendlyError } from '../lib/errors'
 import { currencyOptions, plural } from '../lib/format'
 import Picker from '../components/Picker'
+import { setThemePref, useThemePref, type ThemePref } from '../lib/theme'
 import { supabase } from '../lib/supabase'
 import { useState } from 'react'
 
@@ -48,6 +49,14 @@ function CurrencySelect() {
   )
 }
 
+function ThemeSelect() {
+  const pref = useThemePref()
+  return (
+    <Picker<ThemePref> label="Appearance" variant="compact" value={pref} onChange={setThemePref}
+      options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+  )
+}
+
 export default function Settings() {
   const { session } = useAuth()
   const { venues, sessions } = useData()
@@ -61,6 +70,7 @@ export default function Settings() {
       </Group>
       <Group title="Preferences">
         <Row title="Default currency" subtitle="Used for new sessions"><CurrencySelect /></Row>
+        <Row title="Appearance"><ThemeSelect /></Row>
       </Group>
       <Group title="Account">
         <Row title="Email" detail={session?.user.email ?? ''} />

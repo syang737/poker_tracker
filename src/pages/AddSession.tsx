@@ -14,7 +14,7 @@ function AddSessionForm() {
     {!active && (
       <Link to="/live"
         className="mb-6 flex items-center gap-4 rounded-xl border border-line bg-surface p-4 active:bg-stone">
-        <span className="grid size-11 shrink-0 place-items-center rounded-md bg-accent text-lg text-surface">▶</span>
+        <span className="grid size-11 shrink-0 place-items-center rounded-md bg-accent text-lg text-paper">▶</span>
         <span className="flex-1">
           <span className="block font-semibold">Start a live session</span>
           <span className="block text-sm text-muted">Track time as you play</span>

@@ -9,6 +9,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>poker.potpourri.lol</title>
+    <script>
+      // Apply the saved theme before first paint (kept in sync by src/lib/theme.ts).
+      try {
+        var t = localStorage.getItem('poker.theme')
+        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) {
+          document.documentElement.classList.add('dark')
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#161513')
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

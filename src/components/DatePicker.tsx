@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { addDaysIso, formatTime, friendlyDate, monthGrid, monthTitle, parseIso, shiftMonth } from '../lib/calendar'
 import { fromLocalInput, toLocalInput } from '../lib/live'
 import { todayLocal } from '../lib/parse'
@@ -52,17 +52,18 @@ export function DateField({ label, value, onChange, max = todayLocal() }: {
   label: string; value: string; onChange: (iso: string) => void; max?: string
 }) {
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
   const today = todayLocal()
   const pick = (iso: string) => { onChange(iso); setOpen(false) }
   return (
     <>
-      <button type="button" aria-label={`${label}: ${friendlyDate(value, today)}`} onClick={() => setOpen(true)}
+      <button ref={trigger} type="button" aria-label={`${label}: ${friendlyDate(value, today)}`} onClick={() => setOpen(true)}
         className="flex w-full items-center justify-between gap-2 rounded border border-line bg-surface px-4 py-3 text-left text-base">
         <span>{friendlyDate(value, today)}</span>
         <Chevron />
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        <div className="flex gap-2 px-3 pb-3">
+      <Sheet open={open} onClose={() => setOpen(false)} title={label} anchor={trigger} width={320}>
+        <div className="flex gap-2 px-3 pt-1 pb-3">
           <button type="button" className={quick(value === today)} onClick={() => pick(today)}>Today</button>
           <button type="button" className={quick(value === addDaysIso(today, -1))} onClick={() => pick(addDaysIso(today, -1))}>Yesterday</button>
         </div>
@@ -84,6 +85,7 @@ export function DateTimeField({ label, value, onChange, placeholder = 'Now', all
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(value)
   const [calendar, setCalendar] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
   const today = todayLocal()
   const d = fromLocalInput(draft)
   const show = (v: string) => {
@@ -99,12 +101,12 @@ export function DateTimeField({ label, value, onChange, placeholder = 'Now', all
 
   return (
     <>
-      <button type="button" aria-label={`${label}: ${show(value)}`} onClick={openSheet}
+      <button ref={trigger} type="button" aria-label={`${label}: ${show(value)}`} onClick={openSheet}
         className="flex w-full items-center justify-between gap-2 rounded border border-line bg-surface px-4 py-3 text-left text-base">
         <span className={value ? '' : 'text-muted'}>{show(value)}</span>
         <Chevron />
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={label}
+      <Sheet open={open} onClose={() => setOpen(false)} title={label} anchor={trigger} width={340}
         footer={
           <div className="flex gap-2">
             {allowClear && (

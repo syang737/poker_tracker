@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Card, Tile } from '../components/cards'
-import { dayLabelLong, monthShort, signColor } from '../components/charts/theme'
+import { dayLabelLong, monthShort, signVar } from '../components/charts/theme'
 import DataGate from '../components/DataGate'
 import PageHeader from '../components/PageHeader'
 import Picker from '../components/Picker'
@@ -96,7 +96,7 @@ function Rankings({ rows, currency, minSessions, setMin, dim, setDim }: {
                     <div className="absolute inset-y-0" style={{
                       left: v >= 0 ? `${zero}%` : `${zero - (-v / range) * 100}%`,
                       width: `max(${(Math.abs(v) / range) * 100}%, 2px)`,
-                      background: signColor(v),
+                      background: signVar(v),
                       borderRadius: v >= 0 ? '0 4px 4px 0' : '4px 0 0 4px',
                     }} />
                   </div>

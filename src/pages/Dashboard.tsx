@@ -156,8 +156,8 @@ function DashboardBody() {
             {tables.month ? <MonthTable months={months} currency={f.currency} /> : <MonthlyChart months={months} currency={f.currency} />}
             {!tables.month && (
               <div className="mt-2 flex gap-4 text-xs text-muted">
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#2a8058]" />Up month</span>
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#d9381e]" />Down month</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-win-mark" />Up month</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-loss-mark" />Down month</span>
               </div>
             )}
           </Card>

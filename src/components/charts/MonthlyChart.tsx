@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { formatNet } from '../../lib/format'
 import { barPath, formatAxisMoney, niceTicks } from '../../lib/scale'
 import type { MonthPoint } from '../../lib/stats'
-import { C, monthCount, monthShort, signColor } from './theme'
+import { monthCount, monthShort, signColor, useChartColors } from './theme'
 import Tooltip from './Tooltip'
 import { useWidth } from './useWidth'
 
@@ -16,6 +16,7 @@ const monFmt = new Intl.DateTimeFormat('en-US', { month: 'narrow', timeZone: 'UT
 /** Signed monthly net columns; each column's full band is its hover/focus target. */
 export default function MonthlyChart({ months, currency }: { months: MonthPoint[]; currency: string }) {
   const [ref, width] = useWidth<HTMLDivElement>()
+  const C = useChartColors()
   const [active, setActive] = useState<number | null>(null)
   if (months.length === 0) return <div ref={ref} />
 
@@ -63,7 +64,7 @@ export default function MonthlyChart({ months, currency }: { months: MonthPoint[
             <path
               key={m.key}
               d={barPath(cx(i) - barW / 2, barW, y(0), y(m.net))}
-              fill={signColor(m.net)}
+              fill={signColor(m.net, C)}
               opacity={active == null || active === i ? 1 : 0.55}
             />
           ))}

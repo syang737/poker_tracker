@@ -3,7 +3,7 @@ import { formatNet } from '../../lib/format'
 import { formatAxisMoney, niceTicks } from '../../lib/scale'
 import type { CumPoint } from '../../lib/stats'
 import { extremes } from '../../lib/stats'
-import { C, dayLabelLong, ms } from './theme'
+import { dayLabelLong, ms, useChartColors } from './theme'
 import Tooltip from './Tooltip'
 import { useWidth } from './useWidth'
 
@@ -43,6 +43,7 @@ function timeTicks(t0: number, t1: number, maxTicks: number): { t: number; label
 
 export default function CumulativeChart({ points, currency }: { points: CumPoint[]; currency: string }) {
   const [ref, width] = useWidth<HTMLDivElement>()
+  const C = useChartColors()
   const [active, setActive] = useState<number | null>(null)
   if (points.length === 0) return <div ref={ref} />
 

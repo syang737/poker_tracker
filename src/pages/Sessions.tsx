@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import DataGate from '../components/DataGate'
 import PageHeader from '../components/PageHeader'
@@ -6,7 +6,7 @@ import { inputClass, netClass } from '../components/styles'
 import { useData } from '../lib/data-context'
 import { formatDuration, formatNet, formatStakes, formatTotals, plural, totalsSign } from '../lib/format'
 import { gameLabel } from '../lib/games'
-import { dayLabel, groupByMonth, matchesSearch } from '../lib/sessions'
+import { dayLabel, groupByMonth, limitGroups, matchesSearch } from '../lib/sessions'
 import { durationMinutes } from '../lib/sessionForm'
 import type { Session } from '../lib/types'
 
@@ -52,6 +52,14 @@ function SessionList() {
     return groupByMonth(filtered)
   }, [sessions, venueName, query])
 
+  // Paint the first screenful immediately and the rest a frame later, so the tab switch feels instant.
+  const [limit, setLimit] = useState(60)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setLimit(Infinity))
+    return () => cancelAnimationFrame(id)
+  }, [])
+  const shown = limitGroups(groups, limit)
+
   if (sessions.length === 0)
     return (
       <div className="py-16 text-center text-muted">
@@ -71,12 +79,12 @@ function SessionList() {
       />
       {groups.length === 0 && <p className="py-8 text-center text-muted">No matches.</p>}
       <div className="space-y-5">
-        {groups.map((g) => (
-          <section key={g.key}>
+        {shown.map((g) => (
+          <section key={g.key} className="[content-visibility:auto] [contain-intrinsic-size:auto_600px]">
             <header className="sticky top-0 z-10 flex items-baseline justify-between bg-canvas px-1 py-2">
               <h2 className="font-semibold">{g.label}</h2>
               <span className="text-sm text-muted">
-                {g.sessions.length} · <span className={netClass(totalsSign(g.totals))}>{formatTotals(g.totals)}</span>
+                {g.count} · <span className={netClass(totalsSign(g.totals))}>{formatTotals(g.totals)}</span>
               </span>
             </header>
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">

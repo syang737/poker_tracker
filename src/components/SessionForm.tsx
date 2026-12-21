@@ -284,7 +284,7 @@ export default function SessionForm({
 
       {saveError && <p className="text-sm text-loss">{saveError}</p>}
       <button type="submit" disabled={saving}
-        className="w-full rounded bg-accent py-3.5 text-lg font-semibold text-surface disabled:opacity-60">
+        className="w-full rounded bg-accent py-3.5 text-lg font-semibold text-paper disabled:opacity-60">
         {saving ? 'Saving…' : submitLabel}
       </button>
     </form>

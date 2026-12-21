@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
+import { slideDirection } from '../lib/navDirection'
 import LiveBanner from './LiveBanner'
 
 type Tab = { to: string; label: string; icon: string; primary?: boolean }
@@ -22,12 +24,16 @@ function Icon({ d, className }: { d: string; className?: string }) {
 
 export default function Layout() {
   const { pathname } = useLocation()
+  // Remember where we came from to pick the slide direction (state adjusted during render).
+  const [nav, setNav] = useState({ path: pathname, dir: 0 as -1 | 0 | 1 })
+  if (nav.path !== pathname) setNav({ path: pathname, dir: slideDirection(nav.path, pathname) })
+  const enter = nav.dir > 0 ? 'animate-slide-left' : nav.dir < 0 ? 'animate-slide-right' : 'animate-page'
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col">
       <main className="flex-1 px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-28">
         <LiveBanner />
         {/* Re-keyed per route so each screen eases in. */}
-        <div key={pathname} className="animate-page">
+        <div key={pathname} className={enter}>
           <Outlet />
         </div>
       </main>
@@ -47,7 +53,7 @@ export default function Layout() {
                 }
               >
                 {t.primary ? (
-                  <span className="-mt-5 grid size-13 place-items-center rounded-md bg-accent text-surface">
+                  <span className="-mt-5 grid size-13 place-items-center rounded-md bg-accent text-paper">
                     <Icon d={t.icon} className="size-7" />
                   </span>
                 ) : (

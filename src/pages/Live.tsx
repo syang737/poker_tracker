@@ -178,7 +178,7 @@ function Running({ s }: { s: Session }) {
           <span className={netClass(previewNet)}>{previewNet === null ? '—' : formatNet(previewNet, s.currency)}</span>
         </p>
         <button type="button" disabled={busy} onClick={() => void end()}
-          className="w-full rounded bg-accent py-3.5 text-lg font-semibold text-surface disabled:opacity-60">
+          className="w-full rounded bg-accent py-3.5 text-lg font-semibold text-paper disabled:opacity-60">
           End &amp; save
         </button>
       </section>

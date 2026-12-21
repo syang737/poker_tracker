@@ -93,3 +93,15 @@ export function matchesSearch(s: Session, venueName: string, query: string): boo
   const hay = [venueName, s.stakes, s.notes, ...s.games, ...s.tags, s.date].join(' ').toLowerCase()
   return q.split(/\s+/).every((term) => hay.includes(term))
 }
+
+/** The first `limit` sessions across month groups (each keeps its full count and totals). */
+export function limitGroups(groups: MonthGroup[], limit: number): (MonthGroup & { count: number })[] {
+  const out: (MonthGroup & { count: number })[] = []
+  let left = limit
+  for (const g of groups) {
+    if (left <= 0) break
+    out.push({ ...g, count: g.sessions.length, sessions: g.sessions.slice(0, left) })
+    left -= g.sessions.length
+  }
+  return out
+}

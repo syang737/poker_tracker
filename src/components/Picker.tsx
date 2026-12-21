@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import Sheet from './Sheet'
 
 export interface PickerOption<T extends string> {
@@ -39,32 +39,41 @@ export default function Picker<T extends string>({ label, value, options, onChan
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const trigger = useRef<HTMLButtonElement>(null)
   const selected = options.find((o) => o.value === value)
   const q = query.trim().toLowerCase()
   const shown = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options
   const close = () => { setOpen(false); setQuery('') }
+  // Up/Down move between options (desktop keyboards); Enter/Space activate the focused button.
+  const arrows = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    e.preventDefault()
+    const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[role=option]')]
+    const i = items.indexOf(document.activeElement as HTMLElement)
+    items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus()
+  }
 
   return (
     <>
-      <button type="button" aria-haspopup="listbox" aria-label={`${label}: ${display ?? selected?.label ?? ''}`}
+      <button ref={trigger} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${display ?? selected?.label ?? ''}`}
         onClick={() => setOpen(true)} className={TRIGGER[variant]}>
         <span className="truncate">{display ?? selected?.label ?? '—'}</span>
         <Chevron />
       </button>
-      <Sheet open={open} onClose={close} title={label}>
+      <Sheet open={open} onClose={close} title={label} anchor={trigger}>
         {options.length > 10 && (
           <div className="px-3 pb-2">
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter…" aria-label={`Filter ${label}`}
               className="w-full rounded border border-line bg-canvas px-3 py-2 text-base placeholder:text-muted/70 focus:border-ink focus:outline-none" />
           </div>
         )}
-        <div role="listbox" aria-label={label}>
+        <div role="listbox" aria-label={label} onKeyDown={arrows}>
           {shown.map((o) => {
             const on = o.value === value
             return (
               <button key={o.value} type="button" role="option" aria-selected={on}
                 onClick={() => { onChange(o.value); close() }}
-                className={`flex min-h-12 w-full items-center gap-3 rounded px-3 text-left active:bg-stone ${on ? 'font-semibold' : ''}`}>
+                className={`flex min-h-12 w-full items-center gap-3 rounded px-3 text-left outline-none hover:bg-stone/60 focus-visible:bg-stone active:bg-stone md:min-h-10 ${on ? 'font-semibold' : ''}`}>
                 <span className="w-4">{on && <Check />}</span>
                 <span className="min-w-0 flex-1 truncate">{o.label}</span>
                 {o.detail != null && <span className="shrink-0 text-sm font-normal">{o.detail}</span>}
