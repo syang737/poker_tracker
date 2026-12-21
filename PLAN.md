@@ -127,7 +127,7 @@ Your sheet total ($23,903.60) is the reconciliation check.
 
 | Phase | Scope | Done when |
 |---|---|---|
-| 0. Skeleton | Vite/React/TS/Tailwind, Supabase project, auth (magic link or Google), schema + RLS, deploy pipeline | An empty app is deployed and you can log in on your phone |
+| 0. Skeleton | Vite/React/TS/Tailwind, Supabase project, auth (email + password), schema + RLS, deploy pipeline | An empty app is deployed and you can log in on your phone |
 | 1. Logging MVP | Quick add, session list/edit/delete, venue/stakes management, **sheet import** | Full history is imported, totals reconcile, and you stop using the sheet |
 | 2. Live sessions | Timer, rebuys, breaks, resume after reload, active banner | You track a real session end-to-end at a venue |
 | 3. Dashboard | Filters, KPIs, cumulative line, monthly bars, breakdowns | Every pivot in the sheet has an equivalent |

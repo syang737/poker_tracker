@@ -10,15 +10,8 @@ Stack: React + TypeScript + Vite, Tailwind, Supabase (Postgres + auth), installa
 
 1. Create a free project at [supabase.com](https://supabase.com).
 2. **SQL Editor** → paste and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001_…`, then `0002_…`).
-3. **Authentication → Emails**: edit both the **Confirm signup** template (used for your first sign-in) and the **Magic Link** template (used after that) so the body includes the one-time code, for example:
-
-   ```html
-   <h2>Your Poker Tracker code</h2>
-   <p>{{ .Token }}</p>
-   ```
-
-   The app signs in with a typed code, not a link. On iOS, a home-screen app doesn't share sign-in with Safari, so a link would sign Safari in instead of the app.
-4. **Authentication → Sign In / Providers**: optionally turn off "Allow new users to sign up" once you've signed in once, so nobody else can create an account.
+3. **Authentication → Users → Add user → Create new user**: enter your email and a password, and tick **Auto Confirm User**. This is your login. No emails are involved, so the free plan's locked email templates don't matter.
+4. **Authentication → Sign In / Providers**: turn off **Allow new users to sign up**. The app has no sign-up form, and this stops anyone else from creating an account through the API.
 5. **Project Settings → API**: copy the Project URL and the `anon` public key.
 
 ### 2. Local development
@@ -44,7 +37,7 @@ Supabase free projects may pause when idle. [`.github/workflows/keep-alive.yml`]
 
 ## Importing the Google Sheet
 
-1. Sign in to the app once, so your user exists.
+1. Make sure your user exists (step 1.3 above).
 2. In Google Sheets, open the **Raw Data** tab → File → Download → **CSV**.
 3. Generate the import SQL (Python 3.10+, no dependencies):
 
