@@ -3,7 +3,8 @@ import { friendlyError } from './errors'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { errorInfo, log } from './log'
 import { bigBlindOf } from './parse'
-import { DataContext, type DataState, type VenuePatch } from './data-context'
+import { DataContext, type DataState, type UserSettings, type VenuePatch } from './data-context'
+import { setDefaultCurrency } from './format'
 import { supabase } from './supabase'
 import type { Session, SessionInput, SessionPatch, Venue, VenueKind } from './types'
 
@@ -36,15 +37,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const db = supabase!
   const [venues, setVenues] = useState<Venue[]>([])
   const [sessions, setSessions] = useState<Session[]>([])
+  const [settings, setSettings] = useState<UserSettings>({ currency: 'USD' })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     try {
-      const [v, s] = await Promise.all([
+      const [v, s, st] = await Promise.all([
         db.from('venues').select('*').order('name').then(check),
         fetchAllSessions(db),
+        db.from('user_settings').select('currency').maybeSingle().then(check),
       ])
+      const next: UserSettings = { currency: (st as UserSettings | null)?.currency ?? 'USD' }
+      setDefaultCurrency(next.currency) // before re-render, so formatters pick it up
+      setSettings(next)
       setVenues(v as Venue[])
       setSessions(s)
       setError(null)
@@ -99,16 +105,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
       check(await db.from('venues').delete().eq('id', fromId))
       await refresh()
     }
-    const renameStakes = async (from: string, to: string) => {
-      check(await db.from('sessions').update({ stakes: to.trim() || null, big_blind: bigBlindOf(to) }).eq('stakes', from))
+    const updateSettings = async (patch: Partial<UserSettings>) => {
+      check(await db.from('user_settings').upsert({ ...settings, ...patch, updated_at: new Date().toISOString() }))
+      await refresh()
+    }
+    const renameStakes = async (from: string, to: string, currency: string) => {
+      check(await db.from('sessions').update({ stakes: to.trim() || null, big_blind: bigBlindOf(to) }).eq('stakes', from).eq('currency', currency))
       await refresh()
     }
     return {
-      venues, sessions, loading, error, refresh,
+      venues, sessions, settings, updateSettings, loading, error, refresh,
       active: sessions.find((s) => s.status === 'active') ?? null,
       saveSession, patchSession, deleteSession, createVenue, updateVenue, mergeVenue, renameStakes,
     }
-  }, [db, venues, sessions, loading, error, refresh])
+  }, [db, venues, sessions, settings, loading, error, refresh])
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>
 }

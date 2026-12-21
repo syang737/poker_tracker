@@ -35,6 +35,7 @@ export interface StartValues {
   format: Session['format']
   games: string[]
   stakes: string
+  currency: string
   buyIn: number
 }
 
@@ -50,6 +51,7 @@ export function startInput(v: StartValues, now: Date): SessionInput & { start_at
     games: v.games,
     stakes,
     big_blind: stakes ? bigBlindOf(stakes) : null,
+    currency: v.currency,
     buy_in: v.buyIn,
     cash_out: null,
     net: null,

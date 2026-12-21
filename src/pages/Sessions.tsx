@@ -4,7 +4,8 @@ import DataGate from '../components/DataGate'
 import PageHeader from '../components/PageHeader'
 import { inputClass, netClass } from '../components/styles'
 import { useData } from '../lib/data-context'
-import { formatDuration, formatNet, plural } from '../lib/format'
+import { formatDuration, formatNet, formatStakes, formatTotals, plural, totalsSign } from '../lib/format'
+import { gameLabel } from '../lib/games'
 import { dayLabel, groupByMonth, matchesSearch } from '../lib/sessions'
 import { durationMinutes } from '../lib/sessionForm'
 import type { Session } from '../lib/types'
@@ -12,7 +13,7 @@ import type { Session } from '../lib/types'
 function SessionRow({ s, venueName }: { s: Session; venueName: string }) {
   const minutes = durationMinutes(s)
   const meta = [
-    s.format === 'table_game' ? s.games.join(', ') : [s.stakes, s.games.join('/')].filter(Boolean).join(' '),
+    s.format === 'table_game' ? s.games.join(', ') : [formatStakes(s.stakes, s.currency), gameLabel(s.games)].filter(Boolean).join(' '),
     s.format === 'tournament' ? 'Tourney' : null,
     minutes !== null ? formatDuration(minutes) : null,
     s.is_online ? 'Online' : null,
@@ -32,7 +33,7 @@ function SessionRow({ s, venueName }: { s: Session; venueName: string }) {
         )}
       </div>
       <span className={`shrink-0 font-semibold tabular-nums ${netClass(s.net)}`}>
-        {s.net === null ? '—' : formatNet(s.net)}
+        {s.net === null ? '—' : formatNet(s.net, s.currency)}
       </span>
     </Link>
   )
@@ -74,7 +75,7 @@ function SessionList() {
             <header className="sticky top-0 z-10 flex items-baseline justify-between bg-slate-950/95 px-1 py-2 backdrop-blur">
               <h2 className="font-semibold">{g.label}</h2>
               <span className="text-sm text-slate-400">
-                {g.sessions.length} · <span className={netClass(g.total)}>{formatNet(g.total)}</span>
+                {g.sessions.length} · <span className={netClass(totalsSign(g.totals))}>{formatTotals(g.totals)}</span>
               </span>
             </header>
             <ul className="divide-y divide-slate-800 overflow-hidden rounded-2xl bg-slate-900">

@@ -13,6 +13,7 @@ import Login from './pages/Login'
 import Sessions from './pages/Sessions'
 import Settings from './pages/Settings'
 import SetupRequired from './pages/SetupRequired'
+import { StakesPage, VenuesPage } from './pages/settings/sections'
 
 function AppRoutes() {
   const { session, loading } = useAuth()
@@ -30,6 +31,8 @@ function AppRoutes() {
         <Route path="live" element={<Live />} />
         <Route path="insights" element={<Insights />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="settings/venues" element={<VenuesPage />} />
+        <Route path="settings/stakes" element={<StakesPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

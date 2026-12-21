@@ -7,7 +7,8 @@ import { inputClass, netClass } from '../components/styles'
 import { Field } from '../components/ui'
 import { useData } from '../lib/data-context'
 import { friendlyError } from '../lib/errors'
-import { formatMoney, formatNet } from '../lib/format'
+import { currencySymbol, formatMoney, formatNet, formatStakes } from '../lib/format'
+import { gameLabel } from '../lib/games'
 import {
   breakSeconds, endPatch, formatClock, fromLocalInput, pausePatch, playedSeconds, rebuyPatch,
   resumePatch, startInput, toLocalInput,
@@ -115,7 +116,7 @@ function Running({ s }: { s: Session }) {
       <section className="rounded-3xl bg-slate-900 p-6 text-center">
         <p className="flex items-center justify-center gap-2 text-sm font-medium text-slate-300">
           <span className={`size-2.5 rounded-full ${paused ? 'bg-amber-400' : 'animate-pulse bg-emerald-400'}`} />
-          {paused ? 'On break' : 'Live'} · {venue}{s.stakes ? ` · ${s.stakes}` : ''} · {s.games.join('/')}
+          {paused ? 'On break' : 'Live'} · {venue}{s.stakes ? ` · ${formatStakes(s.stakes, s.currency)}` : ''} · {gameLabel(s.games)}
         </p>
         <p className={`mt-3 font-mono text-6xl font-semibold tabular-nums ${paused ? 'text-amber-300' : ''}`}>
           {formatClock(played)}
@@ -145,7 +146,7 @@ function Running({ s }: { s: Session }) {
       <section className="rounded-2xl bg-slate-900 p-4">
         <div className="flex items-baseline justify-between">
           <span className="text-sm text-slate-400">Total buy-in</span>
-          <span className="text-2xl font-semibold tabular-nums">{formatMoney(s.buy_in ?? 0)}</span>
+          <span className="text-2xl font-semibold tabular-nums">{formatMoney(s.buy_in ?? 0, s.currency)}</span>
         </div>
         <div className="mt-3 flex gap-2">
           <input inputMode="decimal" placeholder="Rebuy amount" value={rebuy}
@@ -164,7 +165,7 @@ function Running({ s }: { s: Session }) {
       <section className="space-y-4 rounded-2xl border border-slate-800 p-4">
         <h2 className="font-semibold">End session</h2>
         <Field label="Cash-out">
-          <input inputMode="decimal" placeholder="$0" value={cashOut}
+          <input inputMode="decimal" placeholder={`${currencySymbol(s.currency)}0`} value={cashOut}
             onChange={(e) => setCashOut(e.target.value)} className={inputClass} aria-label="Cash-out" />
         </Field>
         <Field label="Ended at" hint="Leave blank for now">
@@ -173,7 +174,7 @@ function Running({ s }: { s: Session }) {
         </Field>
         <p className="text-right text-lg font-semibold">
           <span className="mr-2 text-sm font-normal text-slate-400">Net</span>
-          <span className={netClass(previewNet)}>{previewNet === null ? '—' : formatNet(previewNet)}</span>
+          <span className={netClass(previewNet)}>{previewNet === null ? '—' : formatNet(previewNet, s.currency)}</span>
         </p>
         <button type="button" disabled={busy} onClick={() => void end()}
           className="w-full rounded-xl bg-emerald-500 py-3.5 text-lg font-semibold text-slate-950 disabled:opacity-60">

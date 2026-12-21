@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { friendlyError } from '../lib/errors'
 import { useData } from '../lib/data-context'
-import { formatNet } from '../lib/format'
+import { currencySymbol, formatNet, formatStakes, SUPPORTED_CURRENCIES } from '../lib/format'
+import { MIXED, toggleGame } from '../lib/games'
 import { customGames, recentStakes, recentTags, venuesByRecency } from '../lib/sessions'
 import type { StartValues } from '../lib/live'
 import { formNet, validateForm, validateStart, type FormErrors, type SessionFormValues } from '../lib/sessionForm'
@@ -48,7 +49,7 @@ export default function SessionForm({
     return [...base, ...extra, ...v.games.filter((g) => !base.includes(g) && !extra.includes(g))]
   }, [v.format, v.games, sessions])
 
-  const stakeOptions = useMemo(() => recentStakes(sessions, v.format), [sessions, v.format])
+  const stakeOptions = useMemo(() => recentStakes(sessions, v.format, v.currency), [sessions, v.format, v.currency])
   const tagOptions = useMemo(() => [...new Set([...recentTags(sessions), ...v.tags])], [sessions, v.tags])
   const net = formNet(v)
 
@@ -63,11 +64,6 @@ export default function SessionForm({
       const games = format === 'table_game' ? ['Blackjack'] : prev.format === 'table_game' ? ['NLH'] : prev.games
       return { ...prev, format, games }
     })
-  }
-
-  function toggle(list: string[], item: string, multi = true): string[] {
-    if (list.includes(item)) return list.length > 1 || !multi ? list.filter((x) => x !== item) : list
-    return multi ? [...list, item] : [item]
   }
 
   async function addVenue() {
@@ -164,14 +160,31 @@ export default function SessionForm({
         />
       </div>
 
-      <Field label="Game" error={errors.games} hint={v.format === 'table_game' ? undefined : 'Pick several for mixed'}>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">Currency</span>
+        <select
+          aria-label="Currency"
+          value={v.currency}
+          onChange={(e) => set('currency', e.target.value)}
+          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm"
+        >
+          {(SUPPORTED_CURRENCIES.includes(v.currency) ? SUPPORTED_CURRENCIES : [v.currency, ...SUPPORTED_CURRENCIES]).map((c) => (
+            <option key={c} value={c}>{c} ({currencySymbol(c)})</option>
+          ))}
+        </select>
+      </div>
+
+      <Field label="Game" error={errors.games} hint={v.format === 'table_game' ? undefined : 'Pick several for a mixed game'}>
         <div className="flex flex-wrap gap-2">
           {gameOptions.map((g) => (
-            <Chip key={g} selected={v.games.includes(g)} onClick={() => set('games', toggle(v.games, g, v.format !== 'table_game'))}>
-              {g}
+            <Chip key={g} selected={v.games.includes(g)} onClick={() => set('games', toggleGame(v.games, g, v.format))}>
+              {g === MIXED ? 'Mixed (unspecified)' : g}
             </Chip>
           ))}
         </div>
+        {v.games.length > 1 && (
+          <p className="text-sm text-emerald-300/80">Mixed game: {v.games.join(' + ')}</p>
+        )}
       </Field>
 
       {v.format !== 'table_game' && (
@@ -180,23 +193,28 @@ export default function SessionForm({
             <div className="flex flex-wrap gap-2">
               {stakeOptions.map((st) => (
                 <Chip key={st} selected={v.stakes === st} onClick={() => set('stakes', v.stakes === st ? '' : st)}>
-                  {st}
+                  {formatStakes(st, v.currency)}
                 </Chip>
               ))}
             </div>
           )}
-          <input
-            value={v.stakes}
-            placeholder={v.format === 'tournament' ? 'e.g. $150' : 'e.g. 1/2 or 2/5 + 5/5'}
-            onChange={(e) => set('stakes', e.target.value)}
-            className={inputClass}
-          />
+          <div className="relative">
+            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">{currencySymbol(v.currency)}</span>
+            <input
+              value={v.stakes}
+              inputMode={v.format === 'tournament' ? 'decimal' : 'text'}
+              placeholder={v.format === 'tournament' ? 'e.g. 150' : 'e.g. 1/2 or 2/5 + 5/5'}
+              onChange={(e) => set('stakes', e.target.value.replace(/[^\d./+ ]/g, ''))}
+              className={`${inputClass} pl-9`}
+              aria-label="Stakes"
+            />
+          </div>
         </Field>
       )}
 
       {!full && (
         <Field label="Buy-in" error={errors.buyIn}>
-          <input inputMode="decimal" placeholder="$0" value={v.buyIn}
+          <input inputMode="decimal" placeholder={`${currencySymbol(v.currency)}0`} value={v.buyIn}
             onChange={(e) => set('buyIn', e.target.value)} className={inputClass} />
         </Field>
       )}
@@ -211,11 +229,11 @@ export default function SessionForm({
         {v.resultMode === 'inout' ? (
           <div className="grid grid-cols-2 gap-3">
             <Field label="Buy-in" error={errors.buyIn}>
-              <input inputMode="decimal" placeholder="$0" value={v.buyIn}
+              <input inputMode="decimal" placeholder={`${currencySymbol(v.currency)}0`} value={v.buyIn}
                 onChange={(e) => set('buyIn', e.target.value)} className={inputClass} />
             </Field>
             <Field label="Cash-out" error={errors.cashOut}>
-              <input inputMode="decimal" placeholder="$0" value={v.cashOut}
+              <input inputMode="decimal" placeholder={`${currencySymbol(v.currency)}0`} value={v.cashOut}
                 onChange={(e) => set('cashOut', e.target.value)} className={inputClass} />
             </Field>
           </div>
@@ -228,7 +246,7 @@ export default function SessionForm({
               onChange={(x) => set('won', x === 'won')}
             />
             </div>
-            <input inputMode="decimal" placeholder="$0" value={v.netAmount}
+            <input inputMode="decimal" placeholder={`${currencySymbol(v.currency)}0`} value={v.netAmount}
               onChange={(e) => set('netAmount', e.target.value.replace(/^[-+]/, ''))}
               className={`${inputClass} flex-1`} />
           </div>
@@ -236,7 +254,7 @@ export default function SessionForm({
         {errors.netAmount && <p className="text-sm text-red-400">{errors.netAmount}</p>}
         <p className="text-right text-lg font-semibold">
           <span className="mr-2 text-sm font-normal text-slate-400">Net</span>
-          <span className={netClass(net)}>{net === null ? '—' : formatNet(net)}</span>
+          <span className={netClass(net)}>{net === null ? '—' : formatNet(net, v.currency)}</span>
         </p>
       </Field>
 

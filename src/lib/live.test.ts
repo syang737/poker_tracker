@@ -53,7 +53,7 @@ describe('end', () => {
 describe('startInput', () => {
   it('creates an active session with today’s local date and no result', () => {
     const now = new Date(2026, 11, 21, 23, 30) // local time
-    const s = startInput({ venueId: 'v', isOnline: false, format: 'cash', games: ['NLH'], stakes: '1/3', buyIn: 300 }, now)
+    const s = startInput({ venueId: 'v', isOnline: false, format: 'cash', games: ['NLH'], stakes: '1/3', currency: 'USD', buyIn: 300 }, now)
     expect(s).toMatchObject({ status: 'active', date: '2026-12-21', buy_in: 300, net: null, big_blind: 3 })
   })
 })

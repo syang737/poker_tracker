@@ -25,6 +25,7 @@ export interface Session {
   games: string[]
   stakes: string | null
   big_blind: number | null
+  currency: string
   buy_in: number | null
   cash_out: number | null
   net: number | null

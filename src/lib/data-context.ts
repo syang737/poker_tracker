@@ -8,12 +8,18 @@ export interface VenuePatch {
   archived?: boolean
 }
 
+export interface UserSettings {
+  currency: string
+}
+
 export interface DataState {
   venues: Venue[]
   /** All sessions, newest first (includes a live one, if any). */
   sessions: Session[]
   /** The in-progress live session, if any. */
   active: Session | null
+  settings: UserSettings
+  updateSettings: (patch: Partial<UserSettings>) => Promise<void>
   loading: boolean
   error: string | null
   refresh: () => Promise<void>
@@ -24,7 +30,7 @@ export interface DataState {
   updateVenue: (id: string, patch: VenuePatch) => Promise<void>
   /** Move every session from `fromId` to `intoId`, then delete `fromId`. */
   mergeVenue: (fromId: string, intoId: string) => Promise<void>
-  renameStakes: (from: string, to: string) => Promise<void>
+  renameStakes: (from: string, to: string, currency: string) => Promise<void>
 }
 
 export const DataContext = createContext<DataState | null>(null)

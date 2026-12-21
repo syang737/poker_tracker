@@ -1,4 +1,5 @@
 import type { StartValues } from './live'
+import { defaultCurrency } from './format'
 import { bigBlindOf, parseDuration, parseMoney, todayLocal } from './parse'
 import type { Format, Session, SessionInput, Venue } from './types'
 
@@ -11,6 +12,7 @@ export interface SessionFormValues {
   format: Format
   games: string[]
   stakes: string
+  currency: string
   resultMode: ResultMode
   /** Unsigned amount; sign comes from `won`. (iOS decimal keypads have no minus key.) */
   netAmount: string
@@ -32,6 +34,7 @@ export function emptyForm(): SessionFormValues {
     format: 'cash',
     games: ['NLH'],
     stakes: '',
+    currency: defaultCurrency(),
     resultMode: 'inout',
     netAmount: '',
     won: true,
@@ -71,6 +74,7 @@ export function formFromSession(s: Session): SessionFormValues {
     format: s.format,
     games: s.games,
     stakes: s.stakes ?? '',
+    currency: s.currency ?? 'USD',
     resultMode: hasInOut ? 'inout' : 'net',
     netAmount: s.net === null ? '' : String(Math.abs(s.net)),
     won: (s.net ?? 0) >= 0,
@@ -141,6 +145,7 @@ export function validateForm(
       games: v.games,
       stakes,
       big_blind: stakes ? bigBlindOf(stakes) : null,
+      currency: v.currency,
       buy_in: buyIn,
       cash_out: cashOut,
       net: formNet(v),
@@ -163,6 +168,6 @@ export function validateStart(
   if (Object.keys(errors).length > 0) return { ok: false, errors }
   return {
     ok: true,
-    values: { venueId: v.venueId, isOnline: v.isOnline, format: v.format, games: v.games, stakes: v.stakes, buyIn: buyIn! },
+    values: { venueId: v.venueId, isOnline: v.isOnline, format: v.format, games: v.games, stakes: v.stakes, currency: v.currency, buyIn: buyIn! },
   }
 }

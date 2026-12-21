@@ -3,14 +3,14 @@ import { dayLabel, groupByMonth, matchesSearch, recentStakes, venuesByRecency } 
 import type { Session, Venue } from './types'
 
 const s = (date: string, net: number, extra: Partial<Session> = {}) =>
-  ({ date, net, venue_id: 'a', format: 'cash', stakes: '1/2', games: ['NLH'], tags: [], notes: null, ...extra }) as Session
+  ({ date, net, currency: 'USD', venue_id: 'a', format: 'cash', stakes: '1/2', games: ['NLH'], tags: [], notes: null, ...extra }) as Session
 
 describe('groupByMonth', () => {
   it('groups consecutive months and sums net', () => {
     const g = groupByMonth([s('2026-11-30', -1781.24), s('2026-11-02', 100), s('2026-10-31', 4430.32)])
-    expect(g.map((x) => [x.key, x.label, x.total, x.sessions.length])).toEqual([
-      ['2026-11', 'November 2026', -1681.24, 2],
-      ['2026-10', 'October 2026', 4430.32, 1],
+    expect(g.map((x) => [x.key, x.label, x.totals, x.sessions.length])).toEqual([
+      ['2026-11', 'November 2026', { USD: -1681.24 }, 2],
+      ['2026-10', 'October 2026', { USD: 4430.32 }, 1],
     ])
   })
 })

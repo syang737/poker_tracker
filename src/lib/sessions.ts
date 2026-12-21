@@ -1,3 +1,4 @@
+import { addTo, type Totals } from './format'
 import type { Format, Session, Venue } from './types'
 
 /** Imported rows tagged this are monthly totals, not individual sessions. */
@@ -34,8 +35,9 @@ function distinctRecent(values: (string | null)[], limit: number): string[] {
   return [...seen]
 }
 
-export function recentStakes(sessions: Session[], format: Format, limit = 8): string[] {
-  return distinctRecent(sessions.filter((s) => s.format === format).map((s) => s.stakes), limit)
+export function recentStakes(sessions: Session[], format: Format, currency?: string, limit = 8): string[] {
+  const pool = sessions.filter((s) => s.format === format && (!currency || s.currency === currency))
+  return distinctRecent(pool.map((s) => s.stakes), limit)
 }
 
 export function recentTags(sessions: Session[], limit = 12): string[] {
@@ -50,7 +52,7 @@ export function customGames(sessions: Session[], known: string[]): string[] {
 export interface MonthGroup {
   key: string // YYYY-MM
   label: string // "November 2026"
-  total: number
+  totals: Totals
   sessions: Session[]
 }
 
@@ -68,11 +70,11 @@ export function groupByMonth(sessions: Session[]): MonthGroup[] {
     const key = s.date.slice(0, 7)
     let g = groups[groups.length - 1]
     if (!g || g.key !== key) {
-      g = { key, label: monthLabel(key), total: 0, sessions: [] }
+      g = { key, label: monthLabel(key), totals: {}, sessions: [] }
       groups.push(g)
     }
     g.sessions.push(s)
-    g.total = Math.round((g.total + (s.net ?? 0)) * 100) / 100
+    addTo(g.totals, s.currency ?? 'USD', s.net ?? 0)
   }
   return groups
 }
