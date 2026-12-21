@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyFilters, breakdown, cumulative, currenciesUsed, DEFAULT_FILTERS, extremes, kpis, maxDrawdown, monthly, rangeBounds,
+  rankings, streaks, topMonths, topSessions,
   type Filters,
 } from './stats'
 import type { Session, Venue } from './types'
@@ -116,5 +117,48 @@ describe('breakdown', () => {
   it('groups by game bucket and live/online', () => {
     expect(breakdown(rows, 'game', venues).map((r) => r.label)).toEqual(['NLH', 'Mixed'])
     expect(breakdown(rows, 'online', venues).map((r) => [r.label, r.net])).toEqual([['Online', 50], ['Live', -200]])
+  })
+})
+
+describe('rankings', () => {
+  const venues = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }] as Venue[]
+  const rows = breakdown([
+    s('2026-01-01', 100, { venue_id: 'a' }), s('2026-01-02', 100, { venue_id: 'a' }),
+    s('2026-01-03', 500, { venue_id: 'b' }),
+    s('2026-01-04', 300, { venue_id: 'c' }), s('2026-01-05', -100, { venue_id: 'c' }),
+  ], 'venue', venues)
+  it('applies the minimum sample and ranks by the metric', () => {
+    expect(rankings(rows, 'net', 2)).toMatchObject({ ranked: [{ label: 'A', net: 200 }, { label: 'C', net: 200 }], hidden: 1 })
+    expect(rankings(rows, 'avg', 1).ranked.map((r) => [r.label, r.avg])).toEqual([['B', 500], ['A', 100], ['C', 100]])
+    expect(rankings(rows, 'perHour', 1).ranked).toEqual([]) // no lengths logged
+  })
+})
+
+describe('topSessions / topMonths', () => {
+  const rows = [s('2026-01-01', 100), s('2026-01-02', -50), s('2026-01-03', 900, { tags: ['monthly-summary'] }), s('2026-02-01', 300)]
+  it('ranks individual sessions only', () => {
+    expect(topSessions(rows, 5, 1).map((r) => r.net)).toEqual([300, 100])
+    expect(topSessions(rows, 5, -1).map((r) => r.net)).toEqual([-50])
+  })
+  it('ranks months with play', () => {
+    const m = monthly(rows)
+    expect(topMonths(m, 1, 1).map((x) => x.key)).toEqual(['2026-01'])
+    expect(topMonths(m, 3, -1)).toEqual([])
+  })
+})
+
+describe('streaks', () => {
+  it('finds longest and current runs; break-even ends a run', () => {
+    const r = streaks([
+      s('2026-01-01', 10), s('2026-01-02', 20), s('2026-01-03', 30),
+      s('2026-01-04', -5), s('2026-01-05', 0), s('2026-01-06', -1), s('2026-01-07', -2),
+    ])
+    expect(r.longestWin).toEqual({ length: 3, net: 60, from: '2026-01-01', to: '2026-01-03' })
+    expect(r.longestLoss).toEqual({ length: 2, net: -3, from: '2026-01-06', to: '2026-01-07' })
+    expect(r.current).toMatchObject({ sign: -1, length: 2 })
+  })
+  it('orders same-day sessions by start time', () => {
+    const r = streaks([s('2026-01-01', -1, { start_at: '2026-01-01T20:00:00Z' }), s('2026-01-01', 5, { start_at: '2026-01-01T10:00:00Z' })])
+    expect(r.current).toMatchObject({ sign: -1, length: 1 })
   })
 })

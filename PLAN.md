@@ -131,7 +131,7 @@ Your sheet total ($23,903.60) is the reconciliation check.
 | 1. Logging MVP ✅ | Quick add, session list/edit/delete, venue/stakes management, **sheet import** | Full history is imported, totals reconcile, and you stop using the sheet |
 | 2. Live sessions ✅ | Timer, rebuys, breaks, resume after reload, active banner | You track a real session end-to-end at a venue |
 | 3. Dashboard ✅ | Filters, KPIs, cumulative line, monthly bars, breakdowns | Every pivot in the sheet has an equivalent |
-| 4. Insights | Rankings with min-sample threshold, top N, streaks/drawdown, Year in Review | The 2023/2024/2025 reviews regenerate automatically |
+| 4. Insights ✅ | Rankings with min-sample threshold, top N, streaks/drawdown, Year in Review | The 2023/2024/2025 reviews regenerate automatically |
 | 5. Polish | Offline write queue, CSV export/backup, tags UX, tournaments (if wanted) | |
 
 **Testing:** All stats live in pure TypeScript functions (`src/lib/stats.ts`) with Vitest unit tests, seeded from your real data. A Playwright smoke test runs at an iPhone viewport for log → view flow.

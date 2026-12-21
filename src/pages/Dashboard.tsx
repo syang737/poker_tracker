@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import BreakdownList from '../components/charts/BreakdownList'
 import CumulativeChart from '../components/charts/CumulativeChart'
@@ -6,7 +6,8 @@ import MonthlyChart from '../components/charts/MonthlyChart'
 import MonthTable from '../components/charts/MonthTable'
 import DataGate from '../components/DataGate'
 import PageHeader from '../components/PageHeader'
-import { netClass } from '../components/styles'
+import { Card, Select, Tile, ViewToggle } from '../components/cards'
+import { caret, chipSelect, netClass } from '../components/styles'
 import { Segmented } from '../components/ui'
 import { useData } from '../lib/data-context'
 import { currencySymbol, formatDuration, formatNet, plural } from '../lib/format'
@@ -25,57 +26,6 @@ function loadFilters(): Partial<Filters> {
   } catch {
     return {}
   }
-}
-
-const chipSelect =
-  'shrink-0 appearance-none rounded-full border border-slate-700 bg-slate-900 py-2 pr-7 pl-3.5 text-sm font-medium text-slate-200 ' +
-  'bg-[length:10px] bg-[right_0.7rem_center] bg-no-repeat focus:border-slate-500 focus:outline-none'
-const caret = { backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2394a3b8' stroke-width='1.5'/%3E%3C/svg%3E\")" }
-
-function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
-  return (
-    <label className="block space-y-1">
-      <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} style={caret}
-        className="w-full appearance-none rounded-xl border border-slate-700 bg-slate-950 bg-[length:10px] bg-[right_0.8rem_center] bg-no-repeat px-3 py-2.5 text-sm">
-        {children}
-      </select>
-    </label>
-  )
-}
-
-function Card({ title, subtitle, action, children }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="rounded-2xl bg-slate-900 p-4">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">{title}</h2>
-          {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-function ViewToggle({ table, onChange }: { table: boolean; onChange: (t: boolean) => void }) {
-  return (
-    <button type="button" onClick={() => onChange(!table)} aria-pressed={table}
-      className="shrink-0 rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 active:bg-slate-800">
-      {table ? 'Chart' : 'Table'}
-    </button>
-  )
-}
-
-function Tile({ label, value, sub, className = '' }: { label: string; value: string; sub?: string; className?: string }) {
-  return (
-    <div className="rounded-2xl bg-slate-900 px-4 py-3">
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className={`mt-0.5 text-xl font-semibold ${className}`}>{value}</p>
-      {sub && <p className="text-xs text-slate-500">{sub}</p>}
-    </div>
-  )
 }
 
 const DIMENSIONS: { value: Dimension; label: string }[] = [

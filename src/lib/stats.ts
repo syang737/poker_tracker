@@ -214,13 +214,14 @@ export interface BreakdownRow {
   sessions: number // individual sessions
   rows: number // incl. summary rows
   minutes: number
+  avg: number | null // per individual session
   perHour: number | null
 }
 
 /** Net per venue / game / stakes / live-vs-online, best first. */
 export function breakdown(rows: Session[], dim: Dimension, venues: Venue[]): BreakdownRow[] {
   const venueName = new Map(venues.map((v) => [v.id, v.name]))
-  const acc = new Map<string, BreakdownRow & { timedNet: number }>()
+  const acc = new Map<string, BreakdownRow & { timedNet: number; sessionNet: number }>()
   for (const s of rows) {
     let key: string
     let label: string
@@ -228,18 +229,23 @@ export function breakdown(rows: Session[], dim: Dimension, venues: Venue[]): Bre
     else if (dim === 'game') { key = label = gameBucket(s.games) }
     else if (dim === 'stakes') { key = s.stakes ?? ''; label = s.stakes ?? 'No stakes' }
     else { key = s.is_online ? 'online' : 'live'; label = s.is_online ? 'Online' : 'Live' }
-    const r = acc.get(key) ?? { key, label, net: 0, sessions: 0, rows: 0, minutes: 0, perHour: null, timedNet: 0 }
+    const r = acc.get(key) ?? { key, label, net: 0, sessions: 0, rows: 0, minutes: 0, avg: null, perHour: null, timedNet: 0, sessionNet: 0 }
     const n = s.net ?? 0
     r.net = round2(r.net + n)
     r.rows++
     if (!isSummary(s)) {
       r.sessions++
+      r.sessionNet += n
       if (s.duration_min && s.duration_min > 0) { r.minutes += s.duration_min; r.timedNet += n }
     }
     acc.set(key, r)
   }
   return [...acc.values()]
-    .map(({ timedNet, ...r }) => ({ ...r, perHour: r.minutes > 0 ? round2(timedNet / (r.minutes / 60)) : null }))
+    .map(({ timedNet, sessionNet, ...r }) => ({
+      ...r,
+      avg: r.sessions ? round2(sessionNet / r.sessions) : null,
+      perHour: r.minutes > 0 ? round2(timedNet / (r.minutes / 60)) : null,
+    }))
     .sort((a, b) => b.net - a.net || a.label.localeCompare(b.label))
 }
 
@@ -252,4 +258,72 @@ export function filterChoices(sessions: Session[], venues: Venue[]) {
     stakes: [...new Set(sessions.map((s) => s.stakes).filter((x): x is string => !!x))].sort(),
     tags: [...new Set(sessions.flatMap((s) => s.tags))].sort(),
   }
+}
+
+// ---- Insights ----------------------------------------------------------------
+
+export type Metric = 'net' | 'avg' | 'perHour'
+
+/**
+ * Rows with at least `minSessions` individual sessions (and a value for the metric), best first.
+ * `hidden` counts the groups left out, so the UI can say so.
+ */
+export function rankings(rows: BreakdownRow[], metric: Metric, minSessions: number): { ranked: BreakdownRow[]; hidden: number } {
+  const ok = (r: BreakdownRow) => r.sessions >= minSessions && r[metric] != null
+  const ranked = rows.filter(ok).sort((a, b) => b[metric]! - a[metric]! || b.sessions - a.sessions)
+  return { ranked, hidden: rows.length - ranked.length }
+}
+
+/** Chronological order: date, then start time, then when it was logged. */
+function chrono(a: Session, b: Session): number {
+  return a.date.localeCompare(b.date) || (a.start_at ?? '').localeCompare(b.start_at ?? '') || (a.created_at ?? '').localeCompare(b.created_at ?? '')
+}
+
+/** Biggest wins (dir 1) or losses (dir -1), individual sessions only. */
+export function topSessions(rows: Session[], n: number, dir: 1 | -1): Session[] {
+  return rows
+    .filter((s) => !isSummary(s) && (s.net ?? 0) * dir > 0)
+    .sort((a, b) => ((b.net ?? 0) - (a.net ?? 0)) * dir || chrono(a, b))
+    .slice(0, n)
+}
+
+/** Best (dir 1) or worst (dir -1) months that had play. */
+export function topMonths(months: MonthPoint[], n: number, dir: 1 | -1): MonthPoint[] {
+  return months
+    .filter((m) => (m.sessions || m.summaryRows) && m.net * dir > 0)
+    .sort((a, b) => (b.net - a.net) * dir || a.key.localeCompare(b.key))
+    .slice(0, n)
+}
+
+export interface Streak {
+  length: number
+  net: number
+  from: string
+  to: string
+}
+
+export interface Streaks {
+  longestWin: Streak | null
+  longestLoss: Streak | null
+  /** Run at the end of the period: sign 1 = winning, -1 = losing. */
+  current: (Streak & { sign: 1 | -1 }) | null
+}
+
+/** Consecutive winning / losing sessions. A break-even session ends either streak. */
+export function streaks(rows: Session[]): Streaks {
+  const list = rows.filter((s) => !isSummary(s)).sort(chrono)
+  let longestWin: Streak | null = null
+  let longestLoss: Streak | null = null
+  let run = null as (Streak & { sign: 1 | -1 }) | null
+  for (const s of list) {
+    const n = s.net ?? 0
+    const sign = n > 0 ? 1 : n < 0 ? -1 : 0
+    if (sign === 0) { run = null; continue }
+    if (run && run.sign === sign) run = { ...run, length: run.length + 1, net: round2(run.net + n), to: s.date }
+    else run = { sign, length: 1, net: n, from: s.date, to: s.date }
+    const { sign: _sign, ...streak } = run
+    if (sign === 1 && (!longestWin || run.length > longestWin.length)) longestWin = streak
+    if (sign === -1 && (!longestLoss || run.length > longestLoss.length)) longestLoss = streak
+  }
+  return { longestWin, longestLoss, current: run }
 }
