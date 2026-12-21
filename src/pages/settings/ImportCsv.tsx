@@ -1,5 +1,5 @@
 import { useMemo, useState, type ChangeEvent, type DragEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import DataGate from '../../components/DataGate'
 import PageHeader from '../../components/PageHeader'
 import Picker from '../../components/Picker'
@@ -14,6 +14,8 @@ import { friendlyError } from '../../lib/errors'
 import { formatNet, formatStakes, plural } from '../../lib/format'
 import { gameLabel } from '../../lib/games'
 import { FORMAT_LABELS } from '../../lib/types'
+import { useAuth } from '../../lib/auth-context'
+import { finishOnboarding } from '../../lib/onboarding'
 import { BackLink } from './sections'
 
 const card = 'rounded-xl border border-line bg-surface'
@@ -67,9 +69,8 @@ function FilePick({ onLoad }: { onLoad: (f: Loaded) => void }) {
   )
 }
 
-function Mapper({ file, onReset }: { file: Loaded; onReset: () => void }) {
+function Mapper({ file, onReset, onDone }: { file: Loaded; onReset: () => void; onDone: () => void }) {
   const { venues, sessions, settings, importSessions } = useData()
-  const navigate = useNavigate()
   const [mapping, setMapping] = useState<Field[]>(() => guessMapping(file.headers, file.rows))
   const dateCol = mapping.indexOf('date')
   const detected = useMemo(
@@ -111,7 +112,7 @@ function Mapper({ file, onReset }: { file: Loaded; onReset: () => void }) {
     setError('')
     try {
       await importSessions(toImport.map((p) => ({ venueName: p.venueName, input: p.input! })))
-      navigate('/sessions', { replace: true })
+      onDone()
     } catch (e) {
       setError(friendlyError(e))
       setBusy(false)
@@ -231,15 +232,31 @@ function Mapper({ file, onReset }: { file: Loaded; onReset: () => void }) {
   )
 }
 
-export default function ImportCsv() {
+/** `onboarding`: the first-run variant, reached from the welcome screen; lands on the dashboard. */
+export default function ImportCsv({ onboarding = false }: { onboarding?: boolean }) {
   const [file, setFile] = useState<Loaded | null>(null)
-  return (
+  const navigate = useNavigate()
+  const userId = useAuth().session?.user.id
+  const done = () => {
+    finishOnboarding(userId)
+    navigate(onboarding ? '/' : '/sessions', { replace: true })
+  }
+  const page = (
     <div>
-      <BackLink />
-      <PageHeader title="Import CSV" subtitle="Sessions from a spreadsheet or another tracker" />
+      {onboarding ? (
+        <div className="mb-2 flex items-baseline justify-between">
+          <Link to="/welcome" replace className="text-sm text-sage">‹ Back</Link>
+          <button type="button" onClick={() => { finishOnboarding(userId); navigate('/', { replace: true }) }} className="text-sm text-muted">Skip</button>
+        </div>
+      ) : <BackLink />}
+      <PageHeader title={onboarding ? 'Import past sessions' : 'Import CSV'} subtitle="Sessions from a spreadsheet or another tracker" />
       <DataGate>
-        {file ? <Mapper key={file.name + file.rows.length} file={file} onReset={() => setFile(null)} /> : <FilePick onLoad={setFile} />}
+        {file ? <Mapper key={file.name + file.rows.length} file={file} onReset={() => setFile(null)} onDone={done} /> : <FilePick onLoad={setFile} />}
       </DataGate>
     </div>
   )
+  // Full-screen during onboarding: no tab bar to wander off through.
+  return onboarding
+    ? <div className="mx-auto min-h-dvh max-w-3xl animate-page px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-10">{page}</div>
+    : page
 }

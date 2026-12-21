@@ -13,6 +13,7 @@ import Login from './pages/Login'
 import Sessions from './pages/Sessions'
 import Settings from './pages/Settings'
 import SetupRequired from './pages/SetupRequired'
+import Welcome from './pages/Welcome'
 import ImportCsv from './pages/settings/ImportCsv'
 import { StakesPage, VenuesPage } from './pages/settings/sections'
 
@@ -24,6 +25,8 @@ function AppRoutes() {
   return (
     <DataProvider>
     <Routes>
+      <Route path="welcome" element={<Welcome />} />
+      <Route path="welcome/import" element={<ImportCsv onboarding />} />
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
         <Route path="sessions" element={<Sessions />} />

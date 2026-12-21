@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import BreakdownList from '../components/charts/BreakdownList'
 import CumulativeChart from '../components/charts/CumulativeChart'
 import MonthlyChart from '../components/charts/MonthlyChart'
@@ -10,7 +10,9 @@ import { Card, Select, Tile, ViewToggle } from '../components/cards'
 import Picker from '../components/Picker'
 import { netClass } from '../components/styles'
 import { Segmented } from '../components/ui'
+import { useAuth } from '../lib/auth-context'
 import { useData } from '../lib/data-context'
+import { isNewUser, onboardingDone } from '../lib/onboarding'
 import { currencyOptions, formatDuration, formatNet, plural } from '../lib/format'
 import { todayLocal } from '../lib/parse'
 import {
@@ -37,6 +39,7 @@ const DIMENSIONS: { value: Dimension; label: string }[] = [
 ]
 
 function DashboardBody() {
+  const userId = useAuth().session?.user.id
   const { sessions, venues, settings } = useData()
   const currencies = useMemo(() => currenciesUsed(sessions), [sessions])
   const [stored, setStored] = useState<Partial<Filters>>(loadFilters)
@@ -74,12 +77,16 @@ function DashboardBody() {
     ...list.map((c) => ({ value: c.value, label: c.label, detail: <span className={netClass(c.net)}>{formatNet(c.net, f.currency)}</span> })),
   ]
 
+  if (isNewUser(sessions, venues) && !onboardingDone(userId)) return <Navigate to="/welcome" replace />
   if (sessions.every((s) => s.status !== 'completed')) {
     return (
       <div className="rounded-xl border border-line bg-surface p-6 text-center">
         <p className="font-semibold">No sessions yet</p>
         <p className="mt-1 text-sm text-muted">Your stats show up here once you log a session.</p>
-        <Link to="/add" className="mt-4 inline-block rounded bg-ink px-5 py-2.5 font-semibold text-surface">Add a session</Link>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Link to="/add" className="rounded bg-ink px-5 py-2.5 font-semibold text-surface">Add a session</Link>
+          <Link to="/settings/import" className="rounded border border-line px-5 py-2.5 font-medium active:bg-stone">Import CSV</Link>
+        </div>
       </div>
     )
   }
