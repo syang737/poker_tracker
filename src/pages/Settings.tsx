@@ -67,6 +67,7 @@ export default function Settings() {
       <Group title="Data">
         <Row to="/settings/venues" title="My venues" detail={plural(venues.length, 'venue')} />
         <Row to="/settings/stakes" title="My stakes" detail={plural(stakeCount, 'stake')} />
+        <Row to="/settings/import" title="Import CSV" subtitle="Sessions from a spreadsheet or another tracker" />
       </Group>
       <Group title="Preferences">
         <Row title="Default currency" subtitle="Used for new sessions"><CurrencySelect /></Row>

@@ -13,6 +13,7 @@ import Login from './pages/Login'
 import Sessions from './pages/Sessions'
 import Settings from './pages/Settings'
 import SetupRequired from './pages/SetupRequired'
+import ImportCsv from './pages/settings/ImportCsv'
 import { StakesPage, VenuesPage } from './pages/settings/sections'
 
 function AppRoutes() {
@@ -33,6 +34,7 @@ function AppRoutes() {
         <Route path="settings" element={<Settings />} />
         <Route path="settings/venues" element={<VenuesPage />} />
         <Route path="settings/stakes" element={<StakesPage />} />
+        <Route path="settings/import" element={<ImportCsv />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

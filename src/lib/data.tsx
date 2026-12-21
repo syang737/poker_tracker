@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { errorInfo, log } from './log'
 import { bigBlindOf } from './parse'
 import { DataContext, type DataState, type UserSettings, type VenuePatch } from './data-context'
+import type { ImportRow } from './csvImport'
 import { setDefaultCurrency } from './format'
 import { supabase } from './supabase'
 import type { Session, SessionInput, SessionPatch, Venue, VenueKind } from './types'
@@ -113,7 +114,38 @@ export function DataProvider({ children }: { children: ReactNode }) {
       check(await db.from('sessions').update({ stakes: to.trim() || null, big_blind: bigBlindOf(to) }).eq('stakes', from).eq('currency', currency))
       await refresh()
     }
+    const importSessions = async (rows: { venueName: string; input: ImportRow }[]) => {
+      const ids = new Map(venues.map((v) => [v.name.toLowerCase(), v.id]))
+      const missing = new Map<string, { name: string; online: boolean }>()
+      for (const r of rows) {
+        const key = r.venueName.toLowerCase()
+        if (!ids.has(key) && !missing.has(key)) missing.set(key, { name: r.venueName.trim(), online: r.input.is_online })
+      }
+      if (missing.size > 0) {
+        const created = check(await db.from('venues').insert([...missing.values()].map((v) => ({
+          name: v.name, kind: v.online ? 'online_site' : 'casino', is_online_default: v.online,
+        }))).select('id,name')) as { id: string; name: string }[]
+        for (const v of created) ids.set(v.name.toLowerCase(), v.id)
+      }
+      // One insert per 2000 rows; PostgREST runs each request in a single transaction.
+      const payload = rows.map((r) => ({ ...r.input, venue_id: ids.get(r.venueName.toLowerCase())! }))
+      let done = 0
+      try {
+        for (let i = 0; i < payload.length; i += 2000) {
+          check(await db.from('sessions').insert(payload.slice(i, i + 2000)))
+          done += Math.min(2000, payload.length - i)
+        }
+      } catch (e) {
+        if (done > 0) throw new Error(`Imported ${done} of ${payload.length} rows, then failed: ${friendlyError(e)}`)
+        throw e
+      } finally {
+        await refresh()
+      }
+      log('info', 'import.done', { rows: done, venues: missing.size })
+      return done
+    }
     return {
+      importSessions,
       venues, sessions, settings, updateSettings, loading, error, refresh,
       active: sessions.find((s) => s.status === 'active') ?? null,
       saveSession, patchSession, deleteSession, createVenue, updateVenue, mergeVenue, renameStakes,

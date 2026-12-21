@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { ImportRow } from './csvImport'
 import type { Session, SessionInput, SessionPatch, Venue, VenueKind } from './types'
 
 export interface VenuePatch {
@@ -31,6 +32,8 @@ export interface DataState {
   /** Move every session from `fromId` to `intoId`, then delete `fromId`. */
   mergeVenue: (fromId: string, intoId: string) => Promise<void>
   renameStakes: (from: string, to: string, currency: string) => Promise<void>
+  /** Create missing venues (by name), then insert all rows in one request. Returns rows inserted. */
+  importSessions: (rows: { venueName: string; input: ImportRow }[]) => Promise<number>
 }
 
 export const DataContext = createContext<DataState | null>(null)
