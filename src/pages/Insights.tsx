@@ -51,7 +51,7 @@ function Rankings({ rows, currency, minSessions, setMin, dim, setDim }: {
   rows: BreakdownRow[]; currency: string; minSessions: number; setMin: (n: number) => void; dim: Dimension; setDim: (d: Dimension) => void
 }) {
   const [metric, setMetric] = useState<Metric>('net')
-  const { ranked, hidden } = rankings(rows, metric, minSessions)
+  const { ranked, hidden, fallback } = rankings(rows, metric, minSessions)
   const value = (r: BreakdownRow) => r[metric]!
   const lo = Math.min(0, ...ranked.map(value))
   const hi = Math.max(0, ...ranked.map(value))
@@ -76,7 +76,7 @@ function Rankings({ rows, currency, minSessions, setMin, dim, setDim }: {
       </div>
       {ranked.length === 0 ? (
         <p className="mt-4 text-sm text-muted">
-          {metric === 'perHour' ? 'Nothing to rank by hour yet: log session lengths (or use the live timer).' : 'Nothing meets the minimum yet. Lower it with −.'}
+          {metric === 'perHour' ? 'Nothing to rank by hour yet: log session lengths (or use the live timer).' : 'Nothing to rank yet.'}
         </p>
       ) : (
         <ol className="mt-4 space-y-3">
@@ -106,7 +106,10 @@ function Rankings({ rows, currency, minSessions, setMin, dim, setDim }: {
           })}
         </ol>
       )}
-      {hidden > 0 && ranked.length > 0 && (
+      {fallback && (
+        <p className="mt-3 text-xs text-muted">None have {plural(minSessions, 'session')} yet, so showing all. Small samples swing a lot.</p>
+      )}
+      {!fallback && hidden > 0 && ranked.length > 0 && (
         <p className="mt-3 text-xs text-muted">{hidden} more below the minimum{metric === 'perHour' ? ' or without lengths' : ''}.</p>
       )}
     </Card>

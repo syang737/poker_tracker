@@ -130,7 +130,10 @@ describe('rankings', () => {
   it('applies the minimum sample and ranks by the metric', () => {
     expect(rankings(rows, 'net', 2)).toMatchObject({ ranked: [{ label: 'A', net: 200 }, { label: 'C', net: 200 }], hidden: 1 })
     expect(rankings(rows, 'avg', 1).ranked.map((r) => [r.label, r.avg])).toEqual([['B', 500], ['A', 100], ['C', 100]])
-    expect(rankings(rows, 'perHour', 1).ranked).toEqual([]) // no lengths logged
+    expect(rankings(rows, 'perHour', 1)).toMatchObject({ ranked: [], fallback: false }) // no lengths logged
+    // Nobody meets the minimum: rank everyone rather than show nothing.
+    expect(rankings(rows, 'net', 99)).toMatchObject({ fallback: true, hidden: 0 })
+    expect(rankings(rows, 'net', 99).ranked.map((r) => r.label)).toEqual(['B', 'A', 'C'])
   })
 })
 

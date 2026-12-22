@@ -286,10 +286,18 @@ export type Metric = 'net' | 'avg' | 'perHour'
  * Rows with at least `minSessions` individual sessions (and a value for the metric), best first.
  * `hidden` counts the groups left out, so the UI can say so.
  */
-export function rankings(rows: BreakdownRow[], metric: Metric, minSessions: number): { ranked: BreakdownRow[]; hidden: number } {
-  const ok = (r: BreakdownRow) => r.sessions >= minSessions && r[metric] != null
-  const ranked = rows.filter(ok).sort((a, b) => b[metric]! - a[metric]! || b.sessions - a.sessions)
-  return { ranked, hidden: rows.length - ranked.length }
+/**
+ * Groups ranked by metric, among those with at least `minSessions`.
+ * If none qualify, falls back to every group that has the metric (`fallback: true`)
+ * so small accounts still see something; `hidden` counts groups left out.
+ */
+export function rankings(rows: BreakdownRow[], metric: Metric, minSessions: number): { ranked: BreakdownRow[]; hidden: number; fallback: boolean } {
+  const sort = (list: BreakdownRow[]) => list.sort((a, b) => b[metric]! - a[metric]! || b.sessions - a.sessions)
+  const withMetric = rows.filter((r) => r[metric] != null)
+  const qualified = withMetric.filter((r) => r.sessions >= minSessions)
+  const fallback = qualified.length === 0 && withMetric.length > 0
+  const ranked = sort(fallback ? withMetric : qualified)
+  return { ranked, hidden: rows.length - ranked.length, fallback }
 }
 
 /** Chronological order: date, then start time, then when it was logged. */
